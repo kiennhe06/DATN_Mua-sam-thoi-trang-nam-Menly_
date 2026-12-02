@@ -41,13 +41,40 @@ export class InvalidPasswordError extends AuthError {
 }
 
 function getAuthClient() {
-  const clientKey = env.supabaseServiceRoleKey || env.supabaseAnonKey;
+  // Cac thao tac thay mat nguoi dung (dang nhap, quen mat khau, xac thuc OTP...)
+  // phai dung ANON key. Dung SERVICE_ROLE key cho nhung thao tac nay khien
+  // GoTrue xu ly sai vai tro va tra ve loi chung chung nhu "Email address is
+  // invalid" du email hoan toan dung dinh dang. SERVICE_ROLE chi danh cho
+  // supabase.auth.admin.* (xem config/supabase.ts).
+  const clientKey = env.supabaseAnonKey || env.supabaseServiceRoleKey;
   if (!env.supabaseUrl || !clientKey) {
-    throw new Error('Thiếu cấu hình SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY');
+    throw new Error('Thiếu cấu hình SUPABASE_URL hoặc SUPABASE_ANON_KEY');
   }
   return createClient(env.supabaseUrl, clientKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+/**
+ * Dich mot so loi Supabase Auth thuong gap sang tieng Viet de khong lo thong
+ * bao tieng Anh tho ra giao dien. Loi khong nhan dien duoc thi tra ve thong
+ * bao chung chung, khong forward nguyen van error.message cua ben thu 3.
+ */
+function dichLoiAuth(rawMessage: string, fallback: string): string {
+  const m = rawMessage.toLowerCase();
+  if (m.includes('invalid') && m.includes('email')) {
+    return 'Email không hợp lệ hoặc không tồn tại trong hệ thống';
+  }
+  if (m.includes('user not found') || m.includes('no user')) {
+    return 'Không tìm thấy tài khoản với email này';
+  }
+  if (m.includes('rate limit') || m.includes('too many')) {
+    return 'Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau ít phút.';
+  }
+  if (m.includes('expired')) {
+    return 'Yêu cầu đã hết hạn, vui lòng thử lại';
+  }
+  return fallback;
 }
 
 export class AuthModel {
@@ -80,7 +107,10 @@ export class AuthModel {
       if (message.includes('already') || message.includes('registered') || message.includes('exists')) {
         throw new AuthError('Email này đã được đăng ký trong hệ thống', 409);
       }
-      throw new AuthError(authError?.message ?? 'Không thể tạo tài khoản, vui lòng thử lại sau', 400);
+      throw new AuthError(
+        dichLoiAuth(authError?.message ?? '', 'Không thể tạo tài khoản, vui lòng thử lại sau'),
+        400
+      );
     }
 
     // Đảm bảo thông tin hồ sơ được cập nhật đầy đủ trong bảng profiles
@@ -235,7 +265,10 @@ export class AuthModel {
     });
 
     if (updateError) {
-      throw new AuthError(`Không thể cập nhật mật khẩu: ${updateError.message}`, 400);
+      throw new AuthError(
+        dichLoiAuth(updateError.message, 'Không thể cập nhật mật khẩu. Vui lòng thử lại.'),
+        400
+      );
     }
 
     return { success: true, message: 'Đổi mật khẩu thành công' };
@@ -255,7 +288,10 @@ export class AuthModel {
       if (error.status === 429) {
         throw new AuthError('Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau ít phút.', 429);
       }
-      throw new AuthError(error.message, 400);
+      throw new AuthError(
+        dichLoiAuth(error.message, 'Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.'),
+        400
+      );
     }
 
     return {
@@ -295,7 +331,10 @@ export class AuthModel {
       });
 
       if (updateError) {
-        throw new AuthError(`Không thể đặt lại mật khẩu: ${updateError.message}`, 400);
+        throw new AuthError(
+          dichLoiAuth(updateError.message, 'Không thể đặt lại mật khẩu. Vui lòng thử lại.'),
+          400
+        );
       }
 
       return { success: true, message: 'Đặt lại mật khẩu thành công' };
@@ -314,7 +353,10 @@ export class AuthModel {
       });
 
       if (updateError) {
-        throw new AuthError(`Không thể đặt lại mật khẩu: ${updateError.message}`, 400);
+        throw new AuthError(
+          dichLoiAuth(updateError.message, 'Không thể đặt lại mật khẩu. Vui lòng thử lại.'),
+          400
+        );
       }
 
       return { success: true, message: 'Đặt lại mật khẩu thành công' };

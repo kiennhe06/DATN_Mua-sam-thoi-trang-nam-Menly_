@@ -8,6 +8,7 @@ import '../../features/cart/presentation/providers/cart_provider.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/product/presentation/providers/product_provider.dart';
 import '../../features/wishlist/presentation/pages/wishlist_page.dart';
+import '../../features/wishlist/presentation/providers/wishlist_provider.dart';
 import 'staff_navigation_shell.dart';
 
 class TabSwitchNotification extends Notification {
@@ -43,6 +44,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     }
 
     final cart = context.watch<CartProvider>();
+    final wishlist = context.watch<WishlistProvider>();
     return NotificationListener<TabSwitchNotification>(
       onNotification: (notif) {
         setState(() => _currentIndex = notif.targetIndex);
@@ -72,8 +74,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               Icons.home_outlined,
               label: 'Trang chủ',
             ),
-            const BottomNavItem(
+            BottomNavItem(
               Icons.favorite_border,
+              badge: wishlist.count,
               label: 'Yêu thích',
             ),
             BottomNavItem(
