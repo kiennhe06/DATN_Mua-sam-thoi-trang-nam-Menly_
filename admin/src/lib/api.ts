@@ -681,6 +681,29 @@ export async function fetchSupportConversations(): Promise<SupportConversation[]
   return rows.map(normalizeConversation);
 }
 
+/** Khach hang toi gian de hien trong modal "Nhan truoc voi khach hang". */
+export interface SupportCustomer {
+  id: string;
+  fullName: string | null;
+  email: string | null;
+}
+
+/**
+ * Danh sach khach hang cho modal "Nhan truoc".
+ *
+ * Rieng voi fetchAdminUsers (chi admin duoc goi) - duong dan nay ca nhan
+ * vien lan admin deu dung duoc nen modal luon hien day ten/email khach.
+ */
+export async function fetchSupportCustomers(): Promise<SupportCustomer[]> {
+  const res = await apiFetch<any>('/api/v1/support-chat/staff/customers');
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  return rows.map((row: any) => ({
+    id: String(row?.id ?? ''),
+    fullName: row?.full_name ?? null,
+    email: row?.email ?? null,
+  }));
+}
+
 export async function fetchSupportMessages(
   conversationId: string,
   thamSo: ThamSoTaiTin = {},

@@ -89,6 +89,21 @@ router.get('/mine', requireAuth, async (req, res, next) => {
  * Neu khach da co hoi thoai dang mo, tra ve luon (khong tao them). Neu hoi
  * thoai truoc da dong, mo lai de giu lich su tin nhan.
  */
+/**
+ * Danh sach khach hang toi gian cho modal "Nhan truoc voi khach hang".
+ *
+ * Nhan vien khong duoc vao /api/v1/admin/users (chi admin), nen can rieng
+ * duong dan nay de ca nhan vien lan admin deu lay duoc ten/email khach.
+ */
+router.get('/staff/customers', requireStaffOrAdmin, async (_req, res, next) => {
+  try {
+    const data = await model.listCustomers();
+    return res.json({ data });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.post('/staff/conversations', requireStaffOrAdmin, async (req, res, next) => {
   const customerId = typeof req.body?.customerId === 'string' ? req.body.customerId.trim() : '';
   if (!uuidPattern.test(customerId)) {
@@ -164,6 +179,11 @@ router.post('/:id/messages', requireAuth, async (req, res, next) => {
     // Gui xong thi khong con dang go nua, xoa ngay de doi phuong khong thay
     // dong "dang soan" treo lai sau khi tin da hien.
     xoaDangSoan(conversationId, benGuiCua(req.user!.role));
+    // Shop nhan tin cho khach thi bao qua bang notifications de khach thay
+    // chuong thong bao tang len, khong phai tu mo trang chat moi biet.
+    if (isStaffRole(req.user!.role)) {
+      void model.notifyCustomerNewMessage(conversation.user_id, conversationId, content);
+    }
     return res.status(201).json({ data });
   } catch (error) {
     return handleChatError(error, res, next);

@@ -174,6 +174,23 @@ export class SupportChatModel {
     });
   }
 
+  /**
+   * Danh sach khach hang (chi id/ho ten/email) de nhan vien chon mo hoi
+   * thoai truoc. Rieng cho nhan vien vi bang profiles day du (AdminModel)
+   * chi admin duoc xem - o day chi lo du du lieu toi thieu cho modal "Nhan
+   * truoc", khong lo trang thai khoa/vai tro cua nguoi dung khac.
+   */
+  async listCustomers(): Promise<{ id: string; full_name: string | null; email: string | null }[]> {
+    const { data, error } = await this.db
+      .from('profiles')
+      .select('id, full_name, email')
+      .eq('role', 'customer')
+      .order('full_name', { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  }
+
   async assertCanAccess(conversationId: string, userId: string, role: string): Promise<SupportConversation> {
     const { data, error } = await this.db
       .from('support_conversations')
@@ -258,6 +275,24 @@ export class SupportChatModel {
 
     if (error) throw new Error(error.message);
     return data as SupportMessage;
+  }
+
+  /**
+   * Bao cho khach biet co tin nhan moi tu shop, ghi vao bang notifications
+   * chung (mobile da co san man "Thong bao" + badge chuong doc bang nay).
+   * Khong co websocket/FCM nen day la cach toi thieu de khach khong phai tu
+   * mo trang chat moi biet co tin moi.
+   */
+  async notifyCustomerNewMessage(customerId: string, conversationId: string, preview: string): Promise<void> {
+    const body = preview.length > 120 ? `${preview.slice(0, 120)}...` : preview;
+    const { error } = await this.db.from('notifications').insert({
+      user_id: customerId,
+      title: 'Tin nhắn mới từ Menly',
+      body,
+      type: 'system',
+      data: { conversation_id: conversationId },
+    });
+    if (error) console.error('Khong tao duoc thong bao tin nhan CSKH:', error.message);
   }
 
   /**

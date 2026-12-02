@@ -21,13 +21,13 @@ import {
   SupportMessage,
   closeSupportConversation,
   createConversationForCustomer,
-  fetchAdminUsers,
+  fetchSupportCustomers,
+  type SupportCustomer,
   fetchSupportConversations,
   fetchSupportMessages,
   pingSupportTyping,
   sendSupportMessage,
 } from '../../lib/api';
-import type { UserAccount } from '../../lib/types';
 import { docNguoiDangNhap } from '../../lib/admin-session';
 
 /**
@@ -129,7 +129,7 @@ export default function ChatPage() {
 
   // Modal nhắn trước: nhân viên chủ động mở hội thoại với khách
   const [hienModal, setHienModal] = useState(false);
-  const [danhSachKhach, setDanhSachKhach] = useState<UserAccount[]>([]);
+  const [danhSachKhach, setDanhSachKhach] = useState<SupportCustomer[]>([]);
   const [tuKhoaKhach, setTuKhoaKhach] = useState('');
   const [dangTaiKhach, setDangTaiKhach] = useState(false);
   const [dangTaoHoiThoai, setDangTaoHoiThoai] = useState(false);
@@ -341,8 +341,7 @@ export default function ChatPage() {
     if (danhSachKhach.length > 0) return;
     setDangTaiKhach(true);
     try {
-      const tat = await fetchAdminUsers();
-      setDanhSachKhach(tat.filter((u) => u.role === 'customer'));
+      setDanhSachKhach(await fetchSupportCustomers());
     } catch {
       // Vẫn mở modal, người dùng thấy danh sách rỗng và có thể thử lại
     } finally {
@@ -375,7 +374,7 @@ export default function ChatPage() {
     const tu = boDau(tuKhoaKhach.trim());
     if (!tu) return danhSachKhach;
     return danhSachKhach.filter((u) =>
-      boDau(`${u.fullName ?? u.name ?? ''} ${u.email}`).includes(tu),
+      boDau(`${u.fullName ?? ''} ${u.email ?? ''}`).includes(tu),
     );
   }, [danhSachKhach, tuKhoaKhach]);
 
@@ -715,9 +714,9 @@ export default function ChatPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-semibold text-ink">
-                            {khach.fullName ?? khach.name ?? 'Khách hàng'}
+                            {khach.fullName ?? 'Khách hàng'}
                           </p>
-                          <p className="truncate text-[11px] text-ink-muted">{khach.email}</p>
+                          <p className="truncate text-[11px] text-ink-muted">{khach.email ?? '—'}</p>
                         </div>
                         <span className="shrink-0 text-[11px] text-ink-muted">
                           {dangTaoHoiThoai ? '...' : '→'}
