@@ -126,7 +126,7 @@ router.get('/staff', requireStaffOrAdmin, async (_req, res, next) => {
 });
 
 router.put('/:id/status', requireStaffOrAdmin, async (req, res, next) => {
-  const allowedStatuses = ['paid', 'processing', 'shipping', 'delivered', 'completed'];
+  const allowedStatuses = ['paid', 'processing', 'confirmed', 'shipping', 'delivered', 'completed'];
   if (typeof req.body?.status !== 'string' || !allowedStatuses.includes(req.body.status)) {
     return res.status(400).json({ error: 'Trạng thái đơn hàng không hợp lệ' });
   }

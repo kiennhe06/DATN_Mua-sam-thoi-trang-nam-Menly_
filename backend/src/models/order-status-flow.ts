@@ -17,6 +17,7 @@ const THU_TU_TIEN: readonly string[] = [
   'pending_payment',
   'paid',
   'processing',
+  'confirmed',
   'shipping',
   'delivered',
   'completed',
@@ -45,6 +46,7 @@ export function tenTrangThai(trangThai: string): string {
     case 'pending_payment': return 'Chờ thanh toán';
     case 'paid': return 'Đã thanh toán';
     case 'processing': return 'Đang xử lý';
+    case 'confirmed': return 'Đã xác nhận';
     case 'shipping': return 'Đang giao hàng';
     case 'delivered': return 'Đã giao hàng';
     case 'completed': return 'Đã hoàn tất';

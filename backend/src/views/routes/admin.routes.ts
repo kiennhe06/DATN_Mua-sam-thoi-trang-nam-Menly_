@@ -118,6 +118,7 @@ const ORDER_STATUSES = [
   'pending_payment',
   'paid',
   'processing',
+  'confirmed',
   'shipping',
   'delivered',
   'completed',
