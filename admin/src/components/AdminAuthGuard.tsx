@@ -32,7 +32,19 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (!duocVaoTrang(nguoiDung.role, pathname)) {
+    // Ngoai le: admin bam nut "Nhan tin" o trang Doi/Tra hang thi duoc vao
+    // thang hoi thoai voi khach (nhung sidebar/truy cap /chat thong thuong
+    // van khoa voi admin - xem comment TRANG_CHI_NHAN_VIEN). Doc truc tiep
+    // window.location thay vi useSearchParams de khong bat toan bo app vao
+    // che do render dong (useSearchParams o day se pha static generation
+    // cua moi trang khac vi AdminAuthGuard boc ca cay).
+    const openCustomer =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('openCustomer')
+        : null;
+    const vaoChatTuDeepLink = pathname === '/chat' && nguoiDung.role === 'admin' && !!openCustomer;
+
+    if (!duocVaoTrang(nguoiDung.role, pathname) && !vaoChatTuDeepLink) {
       router.replace(trangMacDinh(nguoiDung.role));
       return;
     }
