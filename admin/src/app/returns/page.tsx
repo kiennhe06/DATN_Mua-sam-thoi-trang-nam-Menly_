@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Header } from '../../components/Header';
 import {
   AlertCircle,
   ArrowLeftRight,
   CheckCircle2,
   Clock,
+  MessageSquare,
   PackageCheck,
   PackageX,
   RefreshCcw,
@@ -53,6 +55,7 @@ type Tab = 'all' | 'pending' | 'done';
 const PENDING = new Set(['requested', 'shop_approved', 'admin_dispute_review']);
 
 export default function ReturnsPage() {
+  const router = useRouter();
   const confirmDialog = useConfirm();
   const promptDialog = usePrompt();
   const [returns, setReturns] = useState<OrderReturn[]>([]);
@@ -344,8 +347,14 @@ export default function ReturnsPage() {
                           Duyệt · chờ nhận hàng về
                         </button>
                       )}
+                      <button type="button"
+                        onClick={() => router.push(`/chat?openCustomer=${yeuCau.userId}`)}
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-panel px-3.5 py-2 text-xs font-semibold text-ink-mid hover:bg-panel/80 cursor-pointer">
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Nhắn tin
+                      </button>
                       <button type="button" disabled={dangBan} onClick={() => tuChoi(yeuCau)}
-                        className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-danger-line bg-danger-bg px-3.5 py-2 text-xs font-semibold text-danger hover:brightness-95 disabled:opacity-50 cursor-pointer">
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-danger-line bg-danger-bg px-3.5 py-2 text-xs font-semibold text-danger hover:brightness-95 disabled:opacity-50 cursor-pointer">
                         <X className="h-3.5 w-3.5" />
                         Từ chối
                       </button>

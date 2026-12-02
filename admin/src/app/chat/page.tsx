@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Header } from '../../components/Header';
 import {
   AlertCircle,
@@ -110,6 +111,7 @@ function mocXinTinMoi(danhSach: SupportMessage[]): string | undefined {
 
 export default function ChatPage() {
   const confirmDialog = useConfirm();
+  const searchParams = useSearchParams();
   const [hoiThoaiList, setHoiThoaiList] = useState<SupportConversation[]>([]);
   const [dangChon, setDangChon] = useState<string | null>(null);
   const [tinNhan, setTinNhan] = useState<SupportMessage[]>([]);
@@ -146,6 +148,17 @@ export default function ChatPage() {
   useEffect(() => {
     setIdCuaToi(docNguoiDangNhap()?.id ?? null);
   }, []);
+
+  // Tu trang khac (vd Doi/Tra hang) dieu huong sang voi ?openCustomer=<userId>
+  // thi mo thang hoi thoai voi dung khach do, khong bat nhan vien tu tim lai.
+  const daMoTuQueryParam = useRef(false);
+  useEffect(() => {
+    const customerId = searchParams.get('openCustomer');
+    if (!customerId || daMoTuQueryParam.current) return;
+    daMoTuQueryParam.current = true;
+    nhanTruocVoiKhach(customerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const taiDanhSach = useCallback(async (im = false) => {
     if (!im) setDangTaiDanhSach(true);
