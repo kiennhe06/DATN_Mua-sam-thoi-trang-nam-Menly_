@@ -6,7 +6,10 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_snackbar.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import 'package:menly_app/features/order/data/models/order_item_group.dart';
 import 'package:menly_app/features/order/data/models/order_model.dart';
+import '../../../product/presentation/pages/product_detail_page.dart';
+import '../../../product/presentation/providers/product_provider.dart';
 import '../../../review/presentation/providers/review_provider.dart';
 import '../../../review/presentation/widgets/order_review_section.dart';
 import '../providers/order_provider.dart';
@@ -24,10 +27,15 @@ class OrderDetailPage extends StatefulWidget {
   final String? orderId;
   final OrderModel? order;
 
+  /// Khi true, mo trang xong se tu cuon thang toi khoi danh gia (nut "Danh gia"
+  /// o the don hang) thay vi de nguoi dung cuon tay qua cac the ben tren.
+  final bool scrollToReview;
+
   const OrderDetailPage({
     super.key,
     this.orderId,
     this.order,
+    this.scrollToReview = false,
   });
 
   @override
@@ -35,6 +43,9 @@ class OrderDetailPage extends StatefulWidget {
 }
 
 class _OrderDetailPageState extends State<OrderDetailPage> {
+  // Dung de cuon thang toi khoi danh gia khi vao tu nut "Danh gia".
+  final GlobalKey _reviewKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +56,47 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         orderProv.fetchOrderById(id);
       }
       orderProv.loadReturnRequests();
+      if (widget.scrollToReview) _cuonToiDanhGia();
     });
+  }
+
+  /// Cuon muot toi khoi danh gia neu no co hien tren trang.
+  void _cuonToiDanhGia() {
+    final ctx = _reviewKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeInOut,
+      alignment: 0.1,
+    );
+  }
+
+  /// Mo trang chi tiet san pham tu mot dong trong don hang.
+  ///
+  /// Don hang chi giu ban chup ten, size, mau va gia luc dat, nen phai goi lai
+  /// may chu de lay bien the va anh hien tai. San pham da bi go khoi cua hang
+  /// thi bao ro thay vi mo mot trang trong.
+  Future<void> _moChiTietSanPham(OrderItemGroup group) async {
+    if (group.productId.isEmpty) return;
+
+    final productProv = context.read<ProductProvider>();
+    final navigator = Navigator.of(context);
+    final sanPham = await productProv.fetchProductDetail(group.productId);
+    if (!mounted) return;
+
+    if (sanPham == null) {
+      AppSnackBar.show(
+        context,
+        message: 'Sản phẩm này không còn trên cửa hàng',
+        icon: Icons.info_outline,
+      );
+      return;
+    }
+
+    navigator.push(
+      MaterialPageRoute(builder: (_) => ProductDetailPage(product: sanPham)),
+    );
   }
 
   /// Tai lai du lieu cua man nay khi nguoi dung keo xuong.
@@ -106,12 +157,16 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           const SizedBox(height: AppSpacing.lg),
 
           // 3. Danh sach san pham
-          OrderItemsCard(order: o),
+          OrderItemsCard(order: o, onTapProduct: _moChiTietSanPham),
           const SizedBox(height: AppSpacing.lg),
 
           // Khoi danh gia chi hien khi khach da nhan hang, giong quy tac may chu
           if (o.canReview) ...[
-            OrderReviewSection(order: o),
+            OrderReviewSection(
+              key: _reviewKey,
+              order: o,
+              onTapProduct: _moChiTietSanPham,
+            ),
             const SizedBox(height: AppSpacing.lg),
           ],
 

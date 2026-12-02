@@ -94,7 +94,7 @@ export function EditUserModal({ user, isOpen, onClose, onSubmit }: EditUserModal
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 bg-camel text-ink rounded-xl font-bold hover:bg-camel-hover transition-colors disabled:opacity-50"
+            className="px-4 py-2 bg-camel text-white rounded-xl font-bold hover:bg-camel-hover transition-colors disabled:opacity-50"
           >
             {submitting ? 'Đang lưu...' : 'Lưu thay đổi'}
           </button>

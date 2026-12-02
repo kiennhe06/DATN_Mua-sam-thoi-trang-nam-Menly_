@@ -43,6 +43,9 @@ export default function ProductsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('category');
   const [viewMode, setViewMode] = useState<'grouped' | 'table'>('grouped');
+  // Khoa thao tac dang chay cho tung san pham (duyet / hien lai) de tranh
+  // bam hai lan gui hai request trung nhau.
+  const [pendingId, setPendingId] = useState<string | null>(null);
   // Mac dinh hien TAT CA. Truoc day mac dinh la 'active', ma san pham vua tao
   // luon o trang thai tat + cho duyet, nen vua them xong la bi chinh bo loc giau
   // di, khong ai tim thay de bam duyet.
@@ -160,6 +163,8 @@ export default function ProductsPage() {
       return;
     }
 
+    if (pendingId) return;
+    setPendingId(product.id);
     try {
       await updateProduct(product.id, { isActive: true });
       setProducts((current) => current.map((item) =>
@@ -171,6 +176,8 @@ export default function ProductsPage() {
         message: error instanceof Error ? error.message : 'Không cập nhật được trạng thái sản phẩm.',
         type: 'error',
       });
+    } finally {
+      setPendingId(null);
     }
     setTimeout(() => setNotification(null), 3500);
   };
@@ -183,6 +190,8 @@ export default function ProductsPage() {
    * ung dung va khong ai biet tai sao.
    */
   const handleApproveProduct = async (product: Product) => {
+    if (pendingId) return;
+    setPendingId(product.id);
     try {
       await approveProduct(product.id);
       setProducts((current) =>
@@ -201,6 +210,8 @@ export default function ProductsPage() {
         message: error instanceof Error ? error.message : 'Không duyệt được sản phẩm.',
         type: 'error',
       });
+    } finally {
+      setPendingId(null);
     }
     setTimeout(() => setNotification(null), 3500);
   };
@@ -211,8 +222,9 @@ export default function ProductsPage() {
         <button
           type="button"
           onClick={() => handleApproveProduct(product)}
+          disabled={pendingId === product.id}
           title="Duyệt sản phẩm để hiển thị trong ứng dụng"
-          className="rounded-lg bg-ok-bg p-1.5 text-ok transition-colors hover:opacity-80"
+          className="rounded-lg bg-ok-bg p-1.5 text-ok transition-colors hover:opacity-80 disabled:opacity-40 disabled:cursor-wait"
         >
           <BadgeCheck className="h-3.5 w-3.5" />
         </button>
@@ -258,8 +270,9 @@ export default function ProductsPage() {
       <button
         type="button"
         onClick={() => handleToggleProductVisibility(product)}
+        disabled={pendingId === product.id}
         title={product.isActive === false ? 'Hiển thị lại sản phẩm' : 'Ẩn sản phẩm khỏi ứng dụng'}
-        className={`rounded-lg bg-tint p-1.5 transition-colors ${product.isActive === false ? 'text-ok hover:bg-ok-bg' : 'text-danger hover:bg-danger-bg'}`}
+        className={`rounded-lg bg-tint p-1.5 transition-colors disabled:opacity-40 disabled:cursor-wait ${product.isActive === false ? 'text-ok hover:bg-ok-bg' : 'text-danger hover:bg-danger-bg'}`}
       >
         {product.isActive === false ? <RotateCcw className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
       </button>
@@ -432,7 +445,7 @@ export default function ProductsPage() {
               onClick={() => setSelectedCategory('all')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-2 ${
                 selectedCategory === 'all'
-                  ? 'bg-camel text-ink shadow-md shadow-camel/20'
+                  ? 'bg-camel text-white shadow-md shadow-camel/20'
                   : 'bg-tint text-ink-mid hover:bg-tint-strong'
               }`}
             >
@@ -461,7 +474,7 @@ export default function ProductsPage() {
                   onClick={() => setSelectedCategory(c.id)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-2 ${
                     selectedCategory === c.id
-                      ? 'bg-camel text-ink shadow-md shadow-camel/20'
+                      ? 'bg-camel text-white shadow-md shadow-camel/20'
                       : 'bg-tint text-ink-mid hover:bg-tint-strong'
                   }`}
                 >
@@ -546,7 +559,7 @@ export default function ProductsPage() {
                 title="Gom nhóm theo Danh mục"
                 className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'grouped'
-                    ? 'bg-camel text-ink'
+                    ? 'bg-camel text-white'
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -558,7 +571,7 @@ export default function ProductsPage() {
                 title="Danh sách Bảng tổng hợp"
                 className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'table'
-                    ? 'bg-camel text-ink'
+                    ? 'bg-camel text-white'
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >

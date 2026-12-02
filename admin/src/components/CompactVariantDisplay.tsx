@@ -80,69 +80,49 @@ export function CompactVariantDisplay({
   }
 
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
-      {/* Size row on top (Bên trên là Size) */}
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[10px] font-semibold text-ink-muted uppercase tracking-wider shrink-0">
-          {sizePrefix}
-        </span>
-        <div className="flex items-center gap-1 flex-wrap">
-          {uniqueSizes.map((s) => (
-            <span
-              key={s.size}
-              title={showStockCount && s.stock <= NGUONG_SAP_HET ? `Size ${s.size} chỉ còn ${s.stock}` : undefined}
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-mono shadow-xs ${
-                showStockCount && s.stock <= NGUONG_SAP_HET
-                  ? 'bg-danger-bg border-danger-line'
-                  : 'bg-panel border-line-strong'
-              }`}
-            >
-              <strong
-                className={`font-bold ${
-                  showStockCount && s.stock <= NGUONG_SAP_HET ? 'text-danger' : 'text-camel-dark'
-                }`}
-              >
-                {s.size}
-              </strong>
-              {showStockCount && (
-                <span
-                  className={`text-[10px] font-bold ${
-                    s.stock <= NGUONG_SAP_HET ? 'text-danger' : 'text-ink'
-                  }`}
-                >
-                  ({s.stock})
-                </span>
-              )}
+    <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${className}`}>
+      {/* Size chips inline */}
+      {uniqueSizes.map((s) => (
+        <span
+          key={s.size}
+          title={showStockCount && s.stock <= NGUONG_SAP_HET ? `Size ${s.size} chỉ còn ${s.stock}` : undefined}
+          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[11px] font-mono ${
+            showStockCount && s.stock <= NGUONG_SAP_HET
+              ? 'bg-danger-bg border-danger-line text-danger'
+              : 'bg-panel border-line-strong text-camel-dark'
+          }`}
+        >
+          <strong className="font-bold">{s.size}</strong>
+          {showStockCount && (
+            <span className={`text-[10px] font-bold ${s.stock <= NGUONG_SAP_HET ? 'text-danger' : 'text-ink-muted'}`}>
+              ({s.stock})
             </span>
-          ))}
-        </div>
-      </div>
+          )}
+        </span>
+      ))}
 
-      {/* Color row below (Bên dưới là Màu) */}
-      {uniqueColors.length > 0 && (
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10px] font-semibold text-ink-muted uppercase tracking-wider shrink-0">
-            {colorPrefix}
-          </span>
-          <div className="flex items-center gap-1 flex-wrap">
-            {uniqueColors.map((c) => (
-              <span
-                key={c.color}
-                className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-tint border border-line text-[11px] text-ink-mid font-medium shadow-xs"
-              >
-                <span
-                  className="w-2 h-2 rounded-full border border-line shrink-0"
-                  style={{ backgroundColor: getColorHex(c.color) }}
-                />
-                <span>{c.color}</span>
-                {showStockCount && (
-                  <span className="text-ink-muted text-[10px] font-mono">({c.stock})</span>
-                )}
-              </span>
-            ))}
-          </div>
-        </div>
+      {/* Divider between sizes and colors */}
+      {uniqueSizes.length > 0 && uniqueColors.length > 0 && (
+        <span className="text-line-strong text-xs select-none">·</span>
       )}
+
+      {/* Color dots inline */}
+      {uniqueColors.map((c) => (
+        <span
+          key={c.color}
+          title={showStockCount ? `${c.color}: ${c.stock} sp` : c.color}
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-tint text-[11px] text-ink-mid font-medium"
+        >
+          <span
+            className="w-2 h-2 rounded-full border border-line-strong shrink-0"
+            style={{ backgroundColor: getColorHex(c.color) }}
+          />
+          <span>{c.color}</span>
+          {showStockCount && (
+            <span className="text-ink-muted text-[10px] font-mono">({c.stock})</span>
+          )}
+        </span>
+      ))}
     </div>
   );
 }

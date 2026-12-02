@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:menly_app/core/network/api_client.dart';
 import 'package:menly_app/core/theme/app_colors.dart';
 import 'package:menly_app/core/theme/app_spacing.dart';
+import 'package:menly_app/core/widgets/menly_logo.dart';
 import 'package:menly_app/core/widgets/app_buttons.dart';
 import 'package:menly_app/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:menly_app/features/auth/presentation/pages/register_page.dart';
@@ -71,7 +72,8 @@ class _LoginPageState extends State<LoginPage> {
     if (_rememberMe) {
       await prefs.setBool(_rememberKey, true);
       await prefs.setString(_savedEmailKey, email);
-      await prefs.setString(_savedPasswordKey, base64Encode(utf8.encode(password)));
+      await prefs.setString(
+          _savedPasswordKey, base64Encode(utf8.encode(password)));
     } else {
       await prefs.remove(_rememberKey);
       await prefs.remove(_savedEmailKey);
@@ -123,7 +125,8 @@ class _LoginPageState extends State<LoginPage> {
       final userJson = payload['user'];
       String userRole = 'customer';
       if (userJson is Map) {
-        final userModel = UserModel.fromJson(Map<String, dynamic>.from(userJson));
+        final userModel =
+            UserModel.fromJson(Map<String, dynamic>.from(userJson));
         userRole = userModel.role;
         await context.read<AuthProvider>().setUserFromLogin(userModel);
         if (!mounted) return;
@@ -152,7 +155,8 @@ class _LoginPageState extends State<LoginPage> {
         (route) => false,
       );
     } on DioException catch (e) {
-      final message = e.response?.data['error']?.toString() ?? 'Đăng nhập thất bại. Vui lòng thử lại.';
+      final message = e.response?.data['error']?.toString() ??
+          'Đăng nhập thất bại. Vui lòng thử lại.';
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -193,10 +197,13 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const Center(child: MenlyLogo(size: 76)),
+                    const SizedBox(height: AppSpacing.xxl),
                     const Text(
                       'Chào mừng bạn quay lại',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
@@ -234,7 +241,8 @@ class _LoginPageState extends State<LoginPage> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword),
                         ),
                       ),
                       validator: (value) {
@@ -250,7 +258,8 @@ class _LoginPageState extends State<LoginPage> {
                         Checkbox(
                           value: _rememberMe,
                           visualDensity: VisualDensity.compact,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
                           onChanged: (value) =>
                               setState(() => _rememberMe = value ?? false),
                         ),
@@ -269,7 +278,8 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           onPressed: () {
                             Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const ForgotPasswordPage()),
+                              MaterialPageRoute(
+                                  builder: (_) => const ForgotPasswordPage()),
                             );
                           },
                           child: Text('Quên mật khẩu?',
@@ -291,10 +301,12 @@ class _LoginPageState extends State<LoginPage> {
                         TextButton(
                           onPressed: () {
                             Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const RegisterPage()),
+                              MaterialPageRoute(
+                                  builder: (_) => const RegisterPage()),
                             );
                           },
-                          child: const Text('Đăng ký ngay', style: TextStyle(fontWeight: FontWeight.bold)),
+                          child: const Text('Đăng ký ngay',
+                              style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ),

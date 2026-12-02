@@ -13,6 +13,9 @@ import 'package:menly_app/features/order/data/services/shipping_policy_service.d
 /// Khu vuc ghi log cua gio hang.
 const String _khuVuc = 'GioHang';
 
+/// Version key de xoa cache cu khi format thay doi.
+const String _kCacheVersion = 'v3';
+
 /// Provider quan ly Gio hang va Ap dung ma giam gia
 /// Ket noi truc tiep cac API backend moi nhat (AP-GH1, AP-VC1):
 /// - GET /api/v1/cart (Xem chi tiet gio hang tu may chu)
@@ -62,14 +65,24 @@ class CartProvider extends ChangeNotifier {
   Future<void> _loadFromLocalCache() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Clear cache khi version thay doi de tranh loi parse format cu.
+      final cachedVersion = prefs.getString('cached_cart_version');
+      if (cachedVersion != _kCacheVersion) {
+        await prefs.remove('cached_cart_items');
+        await prefs.setString('cached_cart_version', _kCacheVersion);
+        return;
+      }
       final savedStr = prefs.getString('cached_cart_items');
       if (savedStr != null && savedStr.isNotEmpty) {
         final decoded = jsonDecode(savedStr);
         if (decoded is List && decoded.isNotEmpty) {
           _items.clear();
           for (final item in decoded) {
-            if (item is Map) {
+            if (item is! Map) continue;
+            try {
               _items.add(CartItemModel.fromJson(Map<String, dynamic>.from(item)));
+            } catch (_) {
+              // Bo qua item bi hong, khong de ca gio hang sap vi 1 mon
             }
           }
           notifyListeners();
@@ -90,6 +103,7 @@ class CartProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final encoded = jsonEncode(_items.map((i) => i.toJson()).toList());
       await prefs.setString('cached_cart_items', encoded);
+      await prefs.setString('cached_cart_version', _kCacheVersion);
     } catch (e, s) {
       AppLogger.loi(
         'Không lưu được giỏ hàng vào máy',
@@ -212,8 +226,17 @@ class CartProvider extends ChangeNotifier {
         if (rawItems is List) {
           _items.clear();
           for (var item in rawItems) {
-            _items.add(
-                CartItemModel.fromBackendJson(Map<String, dynamic>.from(item)));
+            if (item is! Map) continue;
+            try {
+              _items.add(CartItemModel.fromBackendJson(
+                  Map<String, dynamic>.from(item)));
+            } catch (itemErr) {
+              AppLogger.canhBao(
+                'Bỏ qua item giỏ hàng lỗi parse từ API',
+                khuVuc: _khuVuc,
+                loi: itemErr,
+              );
+            }
           }
           _saveToLocalCache();
         }

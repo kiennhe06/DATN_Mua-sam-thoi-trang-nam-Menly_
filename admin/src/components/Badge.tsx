@@ -10,9 +10,9 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
     },
     paid: {
       label: 'Đã thanh toán',
-      bg: 'bg-blue-50 border-blue-200',
-      text: 'text-blue-700',
-      dot: 'bg-blue-600',
+      bg: 'bg-steel/10 border-steel/20',
+      text: 'text-steel',
+      dot: 'bg-steel',
     },
     delivered: {
       label: 'Đã giao hàng',
@@ -31,6 +31,12 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
       bg: 'bg-indigo-50 border-indigo-200',
       text: 'text-indigo-700',
       dot: 'bg-indigo-600',
+    },
+    confirmed: {
+      label: 'Đã xác nhận',
+      bg: 'bg-camel-tint border-camel/30',
+      text: 'text-camel-dark',
+      dot: 'bg-camel',
     },
     shipping: {
       label: 'Đang giao hàng',
@@ -72,11 +78,11 @@ export function ReasonBadge({ reason }: { reason: string }) {
   const mapping: Record<string, { label: string; color: string }> = {
     restock: { label: 'Nhập kho mới', color: 'text-ok bg-ok-bg border-ok-line' },
     adjust: { label: 'Hiệu chỉnh kiểm kê', color: 'text-warn bg-warn-bg border-warn-line' },
-    order: { label: 'Khách đặt hàng', color: 'text-blue-700 bg-blue-50 border-blue-200' },
+    order: { label: 'Khách đặt hàng', color: 'text-steel bg-steel/10 border-steel/20' },
     cancel: { label: 'Hủy đơn, hoàn kho', color: 'text-purple-700 bg-purple-50 border-purple-200' },
     return: { label: 'Trả hàng, nhập lại kho', color: 'text-camel-dark bg-camel-tint border-camel/30' },
     damaged: { label: 'Hàng hỏng / mất', color: 'text-danger bg-danger-bg border-danger-line' },
-    exchange: { label: 'Đổi size', color: 'text-blue-700 bg-blue-50 border-blue-200' },
+    exchange: { label: 'Đổi size', color: 'text-steel bg-steel/10 border-steel/20' },
   };
 
   const item = mapping[reason] || { label: reason, color: 'text-ink-muted bg-tint border-line-strong' };

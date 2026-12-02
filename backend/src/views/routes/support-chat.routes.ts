@@ -83,6 +83,27 @@ router.get('/mine', requireAuth, async (req, res, next) => {
   }
 });
 
+/**
+ * Nhan vien chu dong mo hoi thoai voi mot khach hang cu the.
+ *
+ * Neu khach da co hoi thoai dang mo, tra ve luon (khong tao them). Neu hoi
+ * thoai truoc da dong, mo lai de giu lich su tin nhan.
+ */
+router.post('/staff/conversations', requireStaffOrAdmin, async (req, res, next) => {
+  const customerId = typeof req.body?.customerId === 'string' ? req.body.customerId.trim() : '';
+  if (!uuidPattern.test(customerId)) {
+    return res.status(400).json({ error: 'customerId không hợp lệ' });
+  }
+
+  try {
+    const conversation = await model.createOrReopenForCustomer(customerId);
+    const messages = await model.listMessages(conversation.id, { limit: 50 });
+    return res.status(201).json({ data: { ...conversation, messages } });
+  } catch (error) {
+    return handleChatError(error, res, next);
+  }
+});
+
 router.get('/staff/conversations', requireStaffOrAdmin, async (_req, res, next) => {
   try {
     const conversations = await model.listOpenConversations();

@@ -24,6 +24,8 @@ class StaffOrderManagementPage extends StatefulWidget {
 
 class _StaffOrderManagementPageState extends State<StaffOrderManagementPage> {
   final _searchCtrl = TextEditingController();
+  // Chong bam hai lan nut doi trang thai -> gui hai request PATCH trung nhau.
+  bool _updatingStatus = false;
 
   @override
   void initState() {
@@ -55,6 +57,7 @@ class _StaffOrderManagementPageState extends State<StaffOrderManagementPage> {
       case OrderStatus.paid:
         return c.success;
       case OrderStatus.processing:
+      case OrderStatus.confirmed:
       case OrderStatus.shipping:
         return c.primary;
       case OrderStatus.delivered:
@@ -348,8 +351,20 @@ class _StaffOrderManagementPageState extends State<StaffOrderManagementPage> {
                                     ),
                                   ),
 
-                                // Neu dang cho xu ly -> Chuyen sang giao hang
+                                // Neu dang xu ly -> Xac nhan don hang
                                 if (order.status == OrderStatus.processing)
+                                  _buildStaffActionButton(
+                                    label: 'Xác nhận',
+                                    onPressed: () => _updateStatus(
+                                      orderProv,
+                                      order,
+                                      OrderStatus.confirmed,
+                                      'Đã xác nhận đơn ${order.code}, sẵn sàng giao',
+                                    ),
+                                  ),
+
+                                // Neu da xac nhan -> Chuyen sang giao hang
+                                if (order.status == OrderStatus.confirmed)
                                   _buildStaffActionButton(
                                     label: 'Giao hàng',
                                     onPressed: () => _updateStatus(
@@ -391,16 +406,22 @@ class _StaffOrderManagementPageState extends State<StaffOrderManagementPage> {
     OrderStatus nextStatus,
     String successMessage,
   ) async {
-    final updated =
-        await orderProv.updateOrderStatusByStaff(order.id, nextStatus);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(updated
-            ? successMessage
-            : orderProv.errorMessage ?? 'Không cập nhật được đơn hàng'),
-      ),
-    );
+    if (_updatingStatus) return;
+    setState(() => _updatingStatus = true);
+    try {
+      final updated =
+          await orderProv.updateOrderStatusByStaff(order.id, nextStatus);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(updated
+              ? successMessage
+              : orderProv.errorMessage ?? 'Không cập nhật được đơn hàng'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _updatingStatus = false);
+    }
   }
 
   /// Nut thao tac nho nam trong hang nut cua the don, dung mau nut chinh cua

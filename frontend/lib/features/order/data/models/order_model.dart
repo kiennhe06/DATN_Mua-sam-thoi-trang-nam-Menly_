@@ -67,6 +67,7 @@ enum OrderStatus {
   pendingPayment, // Chờ thanh toán
   paid,            // Đã thanh toán
   processing,     // Đang xử lý
+  confirmed,      // Đã xác nhận
   shipping,       // Đang giao
   delivered,      // Đã giao
   completed,      // Hoàn tất
@@ -84,6 +85,8 @@ extension OrderStatusExtension on OrderStatus {
         return 'paid';
       case OrderStatus.processing:
         return 'processing';
+      case OrderStatus.confirmed:
+        return 'confirmed';
       case OrderStatus.shipping:
         return 'shipping';
       case OrderStatus.delivered:
@@ -107,6 +110,8 @@ extension OrderStatusExtension on OrderStatus {
         return 'Đã thanh toán';
       case OrderStatus.processing:
         return 'Đang xử lý';
+      case OrderStatus.confirmed:
+        return 'Đã xác nhận';
       case OrderStatus.shipping:
         return 'Đang giao hàng';
       case OrderStatus.delivered:
@@ -130,6 +135,8 @@ extension OrderStatusExtension on OrderStatus {
       case 'processing':
       case 'dang_xu_ly':
         return OrderStatus.processing;
+      case 'confirmed':
+        return OrderStatus.confirmed;
       case 'shipping':
       case 'dang_giao':
         return OrderStatus.shipping;

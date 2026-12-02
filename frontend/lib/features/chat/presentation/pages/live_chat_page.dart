@@ -205,6 +205,9 @@ class _LiveChatPageState extends State<LiveChatPage> {
   }
 
   Future<void> _handleSend([String? presetText]) async {
+    // Dang cho AI tra loi: chan gui tiep (nut gui lan chip chu de nhanh) de
+    // khong tao nhieu bong bong user + nhieu request Gemini song song.
+    if (_isStaffTyping) return;
     final text = presetText ?? _msgCtrl.text.trim();
     if (text.isEmpty) return;
 

@@ -32,6 +32,7 @@ class OrderCard extends StatelessWidget {
       case OrderStatus.paid:
         return c.success;
       case OrderStatus.processing:
+      case OrderStatus.confirmed:
       case OrderStatus.shipping:
         return c.primary;
       case OrderStatus.delivered:
@@ -241,10 +242,14 @@ class OrderCard extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.bold)),
                         onPressed: () {
+                          // Vao thang khoi danh gia, khoi phai cuon qua cac the tren.
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => OrderDetailPage(order: order),
+                              builder: (_) => OrderDetailPage(
+                                order: order,
+                                scrollToReview: true,
+                              ),
                             ),
                           );
                         },

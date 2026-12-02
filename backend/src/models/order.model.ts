@@ -75,6 +75,8 @@ export interface OrderRow {
    * phai chep lai quy tac va khong bi lech khi doi so ngay.
    */
   return_deadline?: string | null;
+  wallet_amount?: number;
+  coin_amount?: number;
 }
 
 export interface OrderStatusHistoryRow {
@@ -782,6 +784,7 @@ export class OrderModel {
     limit?: number;
     from?: string;
     to?: string;
+    userId?: string;
   }): Promise<OrderRow[]> {
     let query = this.db
       .from('orders')
@@ -791,6 +794,7 @@ export class OrderModel {
       .order('created_at', { ascending: false });
 
     if (params.status) query = query.eq('status', params.status);
+    if (params.userId) query = query.eq('user_id', params.userId);
     if (params.from) query = query.gte('created_at', params.from);
     if (params.to) query = query.lt('created_at', params.to);
     if (params.limit && params.limit > 0) query = query.limit(params.limit);
@@ -808,7 +812,8 @@ export class OrderModel {
 
     const transitions: Record<string, string[]> = {
       paid: ['processing'],
-      processing: ['shipping'],
+      processing: ['confirmed', 'shipping'],
+      confirmed: ['shipping'],
       shipping: ['delivered'],
       delivered: ['completed'],
     };

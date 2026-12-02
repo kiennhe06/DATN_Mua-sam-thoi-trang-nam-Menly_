@@ -13,6 +13,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { useConfirm } from '../../components/ConfirmDialog';
 import {
   Banner,
   BannerInput,
@@ -41,6 +42,7 @@ const EMPTY_FORM: BannerInput = {
 };
 
 export default function BannersPage() {
+  const confirmDialog = useConfirm();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -51,6 +53,8 @@ export default function BannersPage() {
   const [form, setForm] = useState<BannerInput>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // Chong bam hai lan vao nut bat/tat hien thi cua cung mot banner.
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   /**
    * Nhan file anh nguoi dung chon tren may, day len may chu roi dien dia chi
@@ -146,6 +150,8 @@ export default function BannersPage() {
   }
 
   async function handleToggle(b: Banner) {
+    if (togglingId) return;
+    setTogglingId(b.id);
     try {
       const saved = await setBannerActive(b.id, !b.isActive);
       setBanners((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
@@ -155,11 +161,19 @@ export default function BannersPage() {
       });
     } catch (e) {
       setMsg({ text: e instanceof Error ? e.message : 'Không đổi được trạng thái', type: 'error' });
+    } finally {
+      setTogglingId(null);
     }
   }
 
   async function handleDelete(b: Banner) {
-    if (!confirm(`Xóa banner "${b.title}"? Thao tác này không hoàn tác được.`)) return;
+    const ok = await confirmDialog({
+      title: 'Xóa banner này?',
+      message: `Banner "${b.title}" sẽ bị xóa vĩnh viễn, không khôi phục được.`,
+      confirmLabel: 'Xóa banner',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await deleteBanner(b.id);
       setBanners((prev) => prev.filter((x) => x.id !== b.id));
@@ -411,8 +425,9 @@ export default function BannersPage() {
                         <button
                           type="button"
                           onClick={() => handleToggle(b)}
+                          disabled={togglingId === b.id}
                           title={b.isActive ? 'Tắt hiển thị' : 'Bật hiển thị'}
-                          className="cursor-pointer rounded-lg p-2 text-ink-muted transition-colors hover:bg-tint hover:text-camel-dark"
+                          className="cursor-pointer rounded-lg p-2 text-ink-muted transition-colors hover:bg-tint hover:text-camel-dark disabled:opacity-50 disabled:cursor-wait"
                         >
                           {b.isActive ? (
                             <EyeOff className="h-4 w-4" />

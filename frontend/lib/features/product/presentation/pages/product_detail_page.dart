@@ -54,6 +54,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   String _selectedSize = '';
   String _selectedColor = '';
   int _quantity = 1;
+  // Chong bam "Them vao gio" hai lan lien tiep -> cong don so luong ngoai y muon.
+  bool _isAddingToCart = false;
   int _imageIndex = 0;
   bool _loadingDetail = true;
   List<ProductModel> _relatedProducts = [];
@@ -1275,29 +1277,34 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: SecondaryButton(
                   height: _actionButtonHeight,
                   label: 'Thêm vào giỏ',
-                  onPressed: canPurchase
+                  onPressed: (canPurchase && !_isAddingToCart)
                       ? () async {
-                          final added = await cart.addToCart(
-                            p,
-                            size: _selectedSize,
-                            color: _selectedColor,
-                            quantity: _quantity,
-                          );
-                          if (!context.mounted) return;
+                          setState(() => _isAddingToCart = true);
+                          try {
+                            final added = await cart.addToCart(
+                              p,
+                              size: _selectedSize,
+                              color: _selectedColor,
+                              quantity: _quantity,
+                            );
+                            if (!context.mounted) return;
 
-                          final messenger = ScaffoldMessenger.of(context);
-                          messenger.removeCurrentSnackBar();
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(added
-                                  ? 'Đã thêm $_quantity x "${p.name}" (Size: $_selectedSize, Màu: $_selectedColor) vào giỏ hàng'
-                                  : cart.errorMessage ??
-                                      'Không thể thêm sản phẩm vào giỏ'),
-                              backgroundColor:
-                                  added ? c.primary : c.danger,
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
+                            final messenger = ScaffoldMessenger.of(context);
+                            messenger.removeCurrentSnackBar();
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(added
+                                    ? 'Đã thêm $_quantity x "${p.name}" (Size: $_selectedSize, Màu: $_selectedColor) vào giỏ hàng'
+                                    : cart.errorMessage ??
+                                        'Không thể thêm sản phẩm vào giỏ'),
+                                backgroundColor:
+                                    added ? c.primary : c.danger,
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          } finally {
+                            if (mounted) setState(() => _isAddingToCart = false);
+                          }
                         }
                       : null,
                 ),

@@ -26,6 +26,7 @@ import {
   ToggleLeft,
   ToggleRight,
 } from 'lucide-react';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 function formatLocalDate(date: Date): string {
   const year = date.getFullYear();
@@ -35,6 +36,7 @@ function formatLocalDate(date: Date): string {
 }
 
 export default function VouchersPage() {
+  const confirmDialog = useConfirm();
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -44,6 +46,8 @@ export default function VouchersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  // Chong bam hai lan vao nut bat/tat trang thai cua cung mot ma giam gia.
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Form states
   const [formData, setFormData] = useState<CreateVoucherInput>({
@@ -114,6 +118,8 @@ export default function VouchersPage() {
   };
 
   const handleToggleActive = async (v: Voucher) => {
+    if (togglingId) return;
+    setTogglingId(v.id);
     try {
       const nextActive = !v.isActive;
       await updateVoucher(v.id, { isActive: nextActive });
@@ -126,11 +132,19 @@ export default function VouchersPage() {
       });
     } catch (e: unknown) {
       setMsg({ text: (e as Error).message || 'Lỗi khi cập nhật trạng thái', type: 'error' });
+    } finally {
+      setTogglingId(null);
     }
   };
 
   const handleDelete = async (v: Voucher) => {
-    if (!confirm(`Bạn có chắc chắn muốn xóa mã giảm giá "${v.code}"?`)) return;
+    const ok = await confirmDialog({
+      title: 'Xóa mã giảm giá này?',
+      message: `Mã "${v.code}" sẽ bị xóa vĩnh viễn, không khôi phục được.`,
+      confirmLabel: 'Xóa mã',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await deleteVoucher(v.id);
       setVouchers((prev) => prev.filter((item) => item.id !== v.id));
@@ -291,7 +305,7 @@ export default function VouchersPage() {
 
           <button
             onClick={openCreateModal}
-            className="w-full sm:w-auto px-4 py-2 bg-camel text-ink rounded-xl font-bold text-xs hover:bg-camel-hover transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md shrink-0"
+            className="w-full sm:w-auto px-4 py-2 bg-camel text-white rounded-xl font-bold text-xs hover:bg-camel-hover transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md shrink-0"
           >
             <Plus className="w-4 h-4" />
             Tạo mã giảm giá mới
@@ -390,8 +404,9 @@ export default function VouchersPage() {
                       <td className="py-3.5 px-4 text-center">
                         <button
                           onClick={() => handleToggleActive(v)}
+                          disabled={togglingId === v.id}
                           title={v.isActive ? 'Bấm để tạm dừng' : 'Bấm để kích hoạt'}
-                          className="inline-flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                          className="inline-flex items-center justify-center cursor-pointer transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-wait"
                         >
                           {v.isActive ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-ok-bg text-ok border border-ok-line">
@@ -501,71 +516,93 @@ export default function VouchersPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-ink-mid mb-1.5 uppercase tracking-wider">
-                    Mức giảm {formData.discountType === 'percentage' ? '(%)' : '(VNĐ)'}{' '}
-                    <span className="text-danger">*</span>
+                    Mức giảm <span className="text-danger">*</span>
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    required
-                    value={formData.discountValue || ''}
-                    onChange={(e) =>
-                      setFormData({ ...formData, discountValue: Number(e.target.value) })
-                    }
-                    className="w-full px-3.5 py-2 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
-                  />
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={1}
+                      required
+                      value={formData.discountValue || ''}
+                      onChange={(e) =>
+                        setFormData({ ...formData, discountValue: Number(e.target.value) })
+                      }
+                      className="w-full px-3.5 py-2 pr-8 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 select-none text-sm font-semibold text-camel-dark">
+                      {formData.discountType === 'percentage' ? '%' : '₫'}
+                    </span>
+                  </div>
+                  {formData.discountType === 'fixed_amount' && formData.discountValue > 0 && (
+                    <p className="mt-0.5 text-right text-[11px] font-semibold text-camel-dark">{formData.discountValue.toLocaleString('vi-VN')} ₫</p>
+                  )}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-ink-mid mb-1.5 uppercase tracking-wider">
-                    Đơn hàng tối thiểu (đ)
+                    Đơn hàng tối thiểu
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={formData.minOrderValue}
-                    onChange={(e) =>
-                      setFormData({ ...formData, minOrderValue: Number(e.target.value) })
-                    }
-                    className="w-full px-3.5 py-2 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
-                  />
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={0}
+                      value={formData.minOrderValue}
+                      onChange={(e) =>
+                        setFormData({ ...formData, minOrderValue: Number(e.target.value) })
+                      }
+                      className="w-full px-3.5 py-2 pr-7 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 select-none text-sm font-semibold text-camel-dark">₫</span>
+                  </div>
+                  {(formData.minOrderValue ?? 0) > 0 && (
+                    <p className="mt-0.5 text-right text-[11px] font-semibold text-camel-dark">{(formData.minOrderValue ?? 0).toLocaleString('vi-VN')} ₫</p>
+                  )}
                 </div>
 
                 {formData.discountType === 'percentage' ? (
                   <div>
                     <label className="block text-xs font-semibold text-ink-mid mb-1.5 uppercase tracking-wider">
-                      Giảm tối đa (đ)
+                      Giảm tối đa
                     </label>
-                    <input
-                      type="number"
-                      min={0}
-                      placeholder="Không giới hạn"
-                      value={formData.maxDiscount ?? ''}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          maxDiscount: e.target.value ? Number(e.target.value) : null,
-                        })
-                      }
-                      className="w-full px-3.5 py-2 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
-                    />
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Không giới hạn"
+                        value={formData.maxDiscount ?? ''}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            maxDiscount: e.target.value ? Number(e.target.value) : null,
+                          })
+                        }
+                        className="w-full px-3.5 py-2 pr-7 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 select-none text-sm font-semibold text-camel-dark">₫</span>
+                    </div>
+                    {formData.maxDiscount && formData.maxDiscount > 0 && (
+                      <p className="mt-0.5 text-right text-[11px] font-semibold text-camel-dark">{formData.maxDiscount.toLocaleString('vi-VN')} ₫</p>
+                    )}
                   </div>
                 ) : (
                   <div>
                     <label className="block text-xs font-semibold text-ink-mid mb-1.5 uppercase tracking-wider">
                       Giới hạn lượt dùng
                     </label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={formData.usageLimit || 100}
-                      onChange={(e) =>
-                        setFormData({ ...formData, usageLimit: Number(e.target.value) })
-                      }
-                      className="w-full px-3.5 py-2 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
-                    />
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min={1}
+                        value={formData.usageLimit || 100}
+                        onChange={(e) =>
+                          setFormData({ ...formData, usageLimit: Number(e.target.value) })
+                        }
+                        className="w-full px-3.5 py-2 pr-10 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 select-none text-xs font-semibold text-ink-muted">lượt</span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -575,15 +612,18 @@ export default function VouchersPage() {
                   <label className="block text-xs font-semibold text-ink-mid mb-1.5 uppercase tracking-wider">
                     Giới hạn lượt dùng
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={formData.usageLimit || 100}
-                    onChange={(e) =>
-                      setFormData({ ...formData, usageLimit: Number(e.target.value) })
-                    }
-                    className="w-full px-3.5 py-2 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
-                  />
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={1}
+                      value={formData.usageLimit || 100}
+                      onChange={(e) =>
+                        setFormData({ ...formData, usageLimit: Number(e.target.value) })
+                      }
+                      className="w-full px-3.5 py-2 pr-10 bg-panel border border-line rounded-xl text-sm text-ink focus:outline-none focus:border-camel shadow-panel"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 select-none text-xs font-semibold text-ink-muted">lượt</span>
+                  </div>
                 </div>
               )}
 
@@ -639,7 +679,7 @@ export default function VouchersPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-camel text-ink rounded-xl text-xs font-bold hover:bg-camel-hover transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-2 bg-camel text-white rounded-xl text-xs font-bold hover:bg-camel-hover transition-colors disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {submitting ? 'Đang lưu...' : editingVoucher ? 'Lưu thay đổi' : 'Tạo voucher'}
                 </button>

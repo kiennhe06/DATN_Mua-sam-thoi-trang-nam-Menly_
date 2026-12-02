@@ -40,94 +40,95 @@ export function DashboardDateFilter({
     { label: '30 ngày qua', value: '30days' },
   ];
 
-  return (
-    <div className="bg-panel border border-line rounded-2xl p-5 space-y-4 shadow-panel">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        {/* Title & Presets */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 text-ink-mid font-semibold text-xs mr-2">
-            <Filter className="w-4 h-4 text-camel-dark" />
-            <span>Lọc ngày:</span>
-          </div>
+  const isCustom = preset === 'custom_day' || preset === 'custom_range';
 
-          {presetButtons.map((btn) => (
+  return (
+    <div className="rounded-2xl border border-line bg-panel shadow-panel">
+      {/* Main row: presets + summary */}
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+        <Filter className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+
+        {presetButtons.map((btn) => (
+          <button
+            key={btn.value}
+            type="button"
+            onClick={() => onPresetChange(btn.value)}
+            className={`shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              preset === btn.value
+                ? 'bg-camel text-white shadow-sm'
+                : 'text-ink-muted hover:bg-tint hover:text-ink'
+            }`}
+          >
+            {btn.label}
+          </button>
+        ))}
+
+        {/* Custom date toggle button */}
+        <button
+          type="button"
+          onClick={() => onPresetChange(isCustom ? 'all' : 'custom_day')}
+          className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+            isCustom
+              ? 'bg-camel text-white shadow-sm'
+              : 'text-ink-muted hover:bg-tint hover:text-ink'
+          }`}
+        >
+          <Calendar className="h-3 w-3" />
+          Tùy chọn
+        </button>
+
+        {/* Result summary — right side */}
+        <div className="ml-auto flex items-center gap-3 text-xs">
+          <span className="text-ink-muted">
+            <strong className="font-bold text-ink">{ordersCount}</strong> đơn
+          </span>
+          <span className="h-3 w-px bg-line" />
+          <span className="font-bold text-camel-dark font-mono">{formattedRevenue}</span>
+          {preset !== 'all' && (
+            <button type="button" onClick={onReset} title="Về mặc định"
+              className="ml-1 flex items-center gap-1 rounded-lg px-2 py-1 text-ink-muted hover:bg-tint hover:text-ink transition-colors cursor-pointer">
+              <RotateCcw className="h-3 w-3" />
+              Xóa lọc
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Custom date pickers — only shown when custom is active */}
+      {isCustom && (
+        <div className="flex flex-wrap items-center gap-4 border-t border-line px-4 py-3 text-xs">
+          <div className="flex items-center gap-2">
             <button
-              key={btn.value}
               type="button"
-              onClick={() => onPresetChange(btn.value)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                preset === btn.value
-                  ? 'bg-camel text-ink font-bold shadow-panel'
-                  : 'bg-panel text-ink-mid hover:text-ink hover:bg-tint border border-line'
+              onClick={() => onPresetChange('custom_day')}
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                preset === 'custom_day' ? 'bg-camel/20 text-camel-dark' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              {btn.label}
+              Ngày cụ thể
             </button>
-          ))}
+            <input type="date" value={customDay} onChange={(e) => onCustomDayChange(e.target.value)}
+              className="rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-xs text-ink focus:border-camel focus:outline-none" />
+          </div>
+          <span className="text-line-strong">|</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onPresetChange('custom_range')}
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                preset === 'custom_range' ? 'bg-camel/20 text-camel-dark' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              Khoảng ngày
+            </button>
+            <input type="date" value={fromDay} onChange={(e) => onRangeChange(e.target.value, toDay)}
+              className="rounded-lg border border-line bg-panel px-2 py-1.5 font-mono text-xs text-ink focus:border-camel focus:outline-none" />
+            <span className="text-ink-muted">–</span>
+            <input type="date" value={toDay} onChange={(e) => onRangeChange(fromDay, e.target.value)}
+              className="rounded-lg border border-line bg-panel px-2 py-1.5 font-mono text-xs text-ink focus:border-camel focus:outline-none" />
+          </div>
         </div>
-
-        {/* Live Filter Result Summary */}
-        <div className="flex items-center gap-3 bg-tint border border-line px-4 py-2 rounded-lg text-xs">
-          <span className="text-ink-muted">Kết quả lọc:</span>
-          <span className="font-bold text-camel-dark font-mono">{ordersCount} đơn</span>
-          <span className="text-ink-muted">|</span>
-          <span className="font-bold text-ok font-mono">{formattedRevenue}</span>
-        </div>
-      </div>
-
-      {/* Custom Date Pickers */}
-      <div className="pt-3 border-t border-line flex flex-wrap items-center gap-4 text-xs">
-        {/* Single specific date picker */}
-        <div className="flex items-center gap-2">
-          <span className="text-ink-muted flex items-center gap-1.5 font-medium">
-            <Calendar className="w-3.5 h-3.5 text-camel-dark" />
-            Chọn ngày cụ thể:
-          </span>
-          <input
-            type="date"
-            value={customDay}
-            onChange={(e) => onCustomDayChange(e.target.value)}
-            className={`px-2.5 py-1.5 rounded-xl bg-panel border text-ink font-mono text-xs focus:outline-none focus:border-camel ${
-              preset === 'custom_day' ? 'border-camel text-camel-dark' : 'border-line'
-            }`}
-          />
-        </div>
-
-        {/* Date range picker */}
-        <div className="flex items-center gap-2">
-          <span className="text-ink-muted font-medium">Khoảng ngày:</span>
-          <input
-            type="date"
-            value={fromDay}
-            onChange={(e) => onRangeChange(e.target.value, toDay)}
-            className={`px-2 py-1.5 rounded-xl bg-panel border text-ink font-mono text-xs focus:outline-none focus:border-camel ${
-              preset === 'custom_range' ? 'border-camel' : 'border-line'
-            }`}
-          />
-          <span className="text-ink-muted">-</span>
-          <input
-            type="date"
-            value={toDay}
-            onChange={(e) => onRangeChange(fromDay, e.target.value)}
-            className={`px-2 py-1.5 rounded-xl bg-panel border text-ink font-mono text-xs focus:outline-none focus:border-camel ${
-              preset === 'custom_range' ? 'border-camel' : 'border-line'
-            }`}
-          />
-        </div>
-
-        {/* Reset button if not all */}
-        {preset !== 'all' && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink bg-tint hover:bg-tint-strong transition-colors ml-auto cursor-pointer"
-            title="Xem tất cả ngày"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Mặc định (Tất cả)</span>
-          </button>
-        )}
-      </div>
+      )}
     </div>
   );
 }

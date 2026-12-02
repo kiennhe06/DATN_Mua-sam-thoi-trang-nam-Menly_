@@ -187,6 +187,8 @@ export interface AdminOrderQuery {
   from?: string;
   /** Moc cuoi khoang, dang ISO, KHONG tinh vao ket qua. */
   to?: string;
+  /** Loc don theo userId de xem lich su mua hang cua mot khach hang cu the. */
+  userId?: string;
 }
 
 export async function fetchAdminOrders(
@@ -207,6 +209,7 @@ export async function fetchAdminOrders(
     if (params.limit) query.set('limit', String(params.limit));
     if (params.from) query.set('from', params.from);
     if (params.to) query.set('to', params.to);
+    if (params.userId) query.set('userId', params.userId);
   }
   const qs = query.toString() ? `?${query.toString()}` : '';
 
@@ -367,10 +370,25 @@ export async function loginUser(email: string, password: string): Promise<AuthSe
   };
 }
 
-export async function getLockoutStatus(email: string): Promise<unknown> {
+export interface AccountStatus {
+  exists: boolean;
+  isActive?: boolean;
+  isLocked?: boolean;
+  role?: string;
+}
+
+/** Kiem tra trang thai tai khoan (ton tai / bi khoa / bi vo hieu hoa) de bao ly
+ *  do dang nhap that bai ro rang hon cho nguoi dung. */
+export async function getLockoutStatus(email: string): Promise<AccountStatus | null> {
   const BASE = getApiUrl();
-  const res = await fetch(`${BASE}/api/v1/auth/status?email=${encodeURIComponent(email)}`);
-  return res.json();
+  try {
+    const res = await fetch(`${BASE}/api/v1/auth/status?email=${encodeURIComponent(email)}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    return (body?.data ?? null) as AccountStatus | null;
+  } catch {
+    return null;
+  }
 }
 
 // ========== BANNERS ==========
@@ -680,6 +698,24 @@ export async function fetchSupportMessages(
     typing: normalizeTyping(res?.typing),
     conTinCu: res?.conTinCu === true,
   };
+}
+
+/**
+ * Nhan vien chu dong mo hoi thoai voi mot khach hang.
+ *
+ * Neu khach da co hoi thoai dang mo thi tra ve luon (khong tao them); neu da
+ * dong thi mo lai de giu lich su tin nhan.
+ */
+export async function createConversationForCustomer(
+  customerId: string,
+): Promise<{ conversation: SupportConversation; messages: SupportMessage[] }> {
+  const res = await apiFetch<any>('/api/v1/support-chat/staff/conversations', {
+    method: 'POST',
+    body: JSON.stringify({ customerId }),
+  });
+  const conv = normalizeConversation(res?.data ?? res);
+  const msgs = Array.isArray(res?.data?.messages) ? res.data.messages.map(normalizeSupportMessage) : [];
+  return { conversation: conv, messages: msgs };
 }
 
 /**

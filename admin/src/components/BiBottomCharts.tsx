@@ -50,7 +50,7 @@ export function BiBottomCharts({ orders = [] }: BiBottomChartsProps) {
             <button
               onClick={() => setActiveTab('returns')}
               className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                activeTab === 'returns' ? 'bg-camel text-ink font-bold' : 'text-ink-muted'
+                activeTab === 'returns' ? 'bg-camel text-white font-bold' : 'text-ink-muted'
               }`}
             >
               Đổi trả
@@ -58,7 +58,7 @@ export function BiBottomCharts({ orders = [] }: BiBottomChartsProps) {
             <button
               onClick={() => setActiveTab('payment')}
               className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                activeTab === 'payment' ? 'bg-camel text-ink font-bold' : 'text-ink-muted'
+                activeTab === 'payment' ? 'bg-camel text-white font-bold' : 'text-ink-muted'
               }`}
             >
               Kênh bán

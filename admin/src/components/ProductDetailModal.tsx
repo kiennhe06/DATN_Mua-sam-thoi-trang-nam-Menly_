@@ -98,7 +98,7 @@ export function ProductDetailModal({ product, onClose, onStockAdjusted }: Produc
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
       <div className="bg-panel border border-line rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-panel-lg text-ink p-6 space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line pb-3">
@@ -164,7 +164,7 @@ export function ProductDetailModal({ product, onClose, onStockAdjusted }: Produc
                 onClick={() => setSelectedSize(null)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                   selectedSize === null
-                    ? 'bg-camel text-ink border-camel shadow-sm font-extrabold'
+                    ? 'bg-camel text-white border-camel shadow-sm font-extrabold'
                     : 'bg-panel text-ink-muted border-line hover:border-line-strong'
                 }`}
               >
@@ -178,7 +178,7 @@ export function ProductDetailModal({ product, onClose, onStockAdjusted }: Produc
                   onClick={() => setSelectedSize(selectedSize === s.size ? null : s.size)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
                     selectedSize === s.size
-                      ? 'bg-camel text-ink border-camel shadow-sm font-extrabold'
+                      ? 'bg-camel text-white border-camel shadow-sm font-extrabold'
                       : 'bg-panel text-ink border-line hover:border-camel/40'
                   }`}
                 >
@@ -225,7 +225,7 @@ export function ProductDetailModal({ product, onClose, onStockAdjusted }: Produc
                   onClick={() => setSelectedColor(null)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                     selectedColor === null
-                      ? 'bg-camel text-ink border-camel shadow-sm font-extrabold'
+                      ? 'bg-camel text-white border-camel shadow-sm font-extrabold'
                       : 'bg-panel text-ink-muted border-line hover:border-line-strong'
                   }`}
                 >
@@ -239,7 +239,7 @@ export function ProductDetailModal({ product, onClose, onStockAdjusted }: Produc
                     onClick={() => setSelectedColor(selectedColor === c.color ? null : c.color)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
                       selectedColor === c.color
-                        ? 'bg-camel text-ink border-camel shadow-sm font-extrabold'
+                        ? 'bg-camel text-white border-camel shadow-sm font-extrabold'
                         : 'bg-panel text-ink border-line hover:border-camel/40'
                     }`}
                   >

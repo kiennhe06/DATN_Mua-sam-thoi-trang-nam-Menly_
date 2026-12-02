@@ -13,7 +13,6 @@ import {
   fetchAdminProducts,
 } from '../lib/api';
 import { Order, Category, InventoryMovement, Product } from '../lib/types';
-import { Sparkles } from 'lucide-react';
 
 function toLocalDateString(d: Date): string {
   const y = d.getFullYear();
@@ -206,11 +205,12 @@ export default function DashboardPage() {
 
         {/* 2. BI ANALYTICS DASHBOARD SECTION */}
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-cyan-700" />
-            <h2 className="text-base font-bold text-ink tracking-tight">
-              Phân tích Hoạt động Mua bán & Hàng hoá ({dateLabel})
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-line" />
+            <h2 className="shrink-0 text-xs font-bold uppercase tracking-[0.16em] text-ink-muted">
+              Mua bán & Hàng hoá · {dateLabel}
             </h2>
+            <div className="h-px flex-1 bg-line" />
           </div>
 
           <BiAnalyticsDashboard orders={filteredOrders} products={products} categories={categories} />

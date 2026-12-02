@@ -1,67 +1,101 @@
 @import "tailwindcss";
 
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-page-enter {
+  /* backwards (khong "both"/forwards): giu nguyen hieu ung vao trang nhung KHONG
+     de lai transform sau khi chay xong. Neu con transform, no tao containing
+     block khien cac modal position:fixed neo vao cot noi dung (cao theo danh
+     sach) thay vi viewport -> modal roi xuong tan duoi, phai cuon moi thay. */
+  animation: page-enter 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease both;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
 /*
  * Menly admin design tokens.
- * Warm light surfaces + ink sidebar, matching the Flutter app palette.
+ * Clean light design system — white cards, soft gray canvas, camel accent.
+ * Inspired by modern SaaS dashboards: consistent, airy, professional.
  */
 @theme {
-  /* Surfaces */
-  --color-canvas: #f6f4f1;
+  /* Page background & surfaces */
+  --color-canvas: #f4f5f7;
   --color-panel: #ffffff;
-  --color-tint: #efece5;
-  --color-tint-strong: #e4e0d7;
+  --color-tint: #f0f0f0;
+  --color-tint-strong: #e5e5e5;
 
   /* Ink / typography */
-  --color-ink: #1c1b17;
-  --color-ink-mid: #3a362e;
-  --color-ink-muted: #6e6a5f;
+  --color-ink: #18181b;
+  --color-ink-mid: #3f3f46;
+  --color-ink-muted: #71717a;
 
   /* Hairlines */
-  --color-line: #e7e2d9;
-  --color-line-strong: #d8d2c6;
+  --color-line: #e4e4e7;
+  --color-line-strong: #d4d4d8;
 
-  /* Camel accent */
+  /* Camel accent — brand color applied consistently */
   --color-camel: #b8824a;
   --color-camel-hover: #a4713c;
   --color-camel-dark: #8a6234;
-  --color-camel-tint: #f0e4d4;
+  --color-camel-tint: #fdf3e8;
 
-  /* Ink sidebar */
-  --color-sidebar: #1c1b17;
-  --color-sidebar-line: #302c24;
-  --color-sidebar-muted: #a39b8c;
-  --color-sidebar-active: rgb(247 245 241 / 10%);
+  /* Light sidebar — white, clean, matches the image style */
+  --color-sidebar: #ffffff;
+  --color-sidebar-line: #f0f0f0;
+  --color-sidebar-muted: #71717a;
+  --color-sidebar-active: #fdf3e8;
 
-  /* Status (exact spec values) */
-  --color-ok: #047857;
-  --color-ok-bg: #ecfdf5;
-  --color-ok-line: #a7f3d0;
+  /* Status */
+  --color-ok: #15803d;
+  --color-ok-bg: #f0fdf4;
+  --color-ok-line: #bbf7d0;
   --color-warn: #b45309;
   --color-warn-bg: #fffbeb;
   --color-warn-line: #fde68a;
-  --color-danger: #b91c1c;
+  --color-danger: #dc2626;
   --color-danger-bg: #fef2f2;
   --color-danger-line: #fecaca;
 
-  /* Supporting hue (secondary chart series, staff chip) */
-  --color-steel: #1f5c8b;
+  /* Supporting hue */
+  --color-steel: #2563eb;
 
-  /* Role chips (Users page) */
-  --color-role-staff-bg: #e7eff6;
-  --color-role-staff-text: #1f5c8b;
-  --color-role-customer-bg: #efece5;
-  --color-role-customer-text: #475569;
+  /* Role chips */
+  --color-role-staff-bg: #eff6ff;
+  --color-role-staff-text: #1d4ed8;
+  --color-role-customer-bg: #f4f5f7;
+  --color-role-customer-text: #52525b;
 
-  /* Radius scale: 6 - 10 - 12 - 14 - 16 - 20 - 999 */
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
+  /* Radius scale */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
+  --radius-3xl: 32px;
 
-  /* Panel elevation */
-  --shadow-panel: 0 1px 2px rgb(28 27 23 / 5%), 0 3px 12px rgb(28 27 23 / 5%);
-  --shadow-panel-lg: 0 2px 4px rgb(28 27 23 / 6%), 0 12px 32px rgb(28 27 23 / 10%);
+  /* Shadows — subtle, clean */
+  --shadow-panel: 0 1px 3px rgb(0 0 0 / 6%), 0 2px 8px rgb(0 0 0 / 4%);
+  --shadow-panel-lg: 0 4px 12px rgb(0 0 0 / 6%), 0 20px 48px rgb(0 0 0 / 8%);
+  --shadow-hover: 0 4px 16px rgb(0 0 0 / 8%), 0 12px 32px rgb(0 0 0 / 6%);
 }
 
 :root {
@@ -70,10 +104,13 @@
 
 html {
   min-width: 320px;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: #f6f4f1;
+  background: #f4f5f7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {

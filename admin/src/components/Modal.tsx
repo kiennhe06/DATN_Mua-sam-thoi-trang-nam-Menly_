@@ -14,7 +14,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 animate-in fade-in duration-150">
       <div className="bg-panel border border-line rounded-2xl w-full max-w-lg overflow-hidden shadow-panel-lg animate-in zoom-in-95 duration-150">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <h3 className="font-semibold text-ink text-base">{title}</h3>

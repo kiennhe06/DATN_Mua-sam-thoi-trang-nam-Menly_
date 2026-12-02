@@ -45,11 +45,15 @@ export default function LoginPage() {
       }, 800);
     } catch (err: unknown) {
       const error = err as { message?: string; status?: number };
-      setErrorMsg(error.message || 'Đăng nhập không thành công');
-      try {
-        await getLockoutStatus(email);
-      } catch {
-        // ignore
+      // Kiem tra trang thai tai khoan de bao ly do that bai ro rang hon
+      // (bi khoa / bi vo hieu hoa) thay vi chi "sai mat khau".
+      const status = await getLockoutStatus(email);
+      if (status?.exists && status.isLocked) {
+        setErrorMsg('Tài khoản đã bị khóa do nhập sai nhiều lần. Vui lòng liên hệ quản trị viên để mở khóa.');
+      } else if (status?.exists && status.isActive === false) {
+        setErrorMsg('Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.');
+      } else {
+        setErrorMsg(error.message || 'Đăng nhập không thành công');
       }
     } finally {
       setLoading(false);
@@ -107,7 +111,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-camel text-ink font-bold hover:bg-camel-hover transition-all cursor-pointer disabled:opacity-50 text-sm shadow-md mt-2 flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-xl bg-camel text-white font-bold hover:bg-camel-hover transition-all cursor-pointer disabled:opacity-50 text-sm shadow-md mt-2 flex items-center justify-center gap-2"
           >
             {loading ? 'Đang xử lý...' : (
               <>

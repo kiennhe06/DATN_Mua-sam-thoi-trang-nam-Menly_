@@ -2,22 +2,28 @@
 
 import React from 'react';
 import { UserAccount } from '../lib/types';
-import { Shield, User as UserIcon, Lock, Unlock, Edit2, Trash2 } from 'lucide-react';
+import { Shield, User as UserIcon, Lock, Unlock, Edit2, Trash2, ChevronRight } from 'lucide-react';
 
 interface UsersTableProps {
   users: UserAccount[];
   loading: boolean;
   onToggleLock: (u: UserAccount) => void;
+  /** Id tai khoan dang doi trang thai khoa — nut cua hang do bi khoa tam. */
+  lockBusyId?: string | null;
   onEdit: (u: UserAccount) => void;
   onDelete: (u: UserAccount) => void;
+  /** Mo drawer chi tiet khach hang khi bam vao hang. */
+  onViewDetail?: (u: UserAccount) => void;
 }
 
 export function UsersTable({
   users,
   loading,
   onToggleLock,
+  lockBusyId,
   onEdit,
   onDelete,
+  onViewDetail,
 }: UsersTableProps) {
   return (
     <div className="bg-panel border border-line rounded-2xl overflow-hidden shadow-xl">
@@ -39,7 +45,11 @@ export function UsersTable({
             </thead>
             <tbody className="divide-y divide-line text-ink-mid text-xs">
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-tint transition-colors">
+                <tr
+                  key={u.id}
+                  onClick={onViewDetail ? () => onViewDetail(u) : undefined}
+                  className={`transition-colors ${onViewDetail ? 'cursor-pointer hover:bg-camel-tint/40' : 'hover:bg-tint'}`}
+                >
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
                       <div
@@ -105,8 +115,8 @@ export function UsersTable({
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
-                        onClick={() => onToggleLock(u)}
-                        disabled={u.email === 'admin@gmail.com'}
+                        onClick={(e) => { e.stopPropagation(); onToggleLock(u); }}
+                        disabled={u.email === 'admin@gmail.com' || lockBusyId === u.id}
                         className={`p-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
                           u.isLocked
                             ? 'bg-ok-bg text-ok border-ok-line hover:bg-ok-bg'
@@ -119,7 +129,7 @@ export function UsersTable({
                       </button>
 
                       <button
-                        onClick={() => onEdit(u)}
+                        onClick={(e) => { e.stopPropagation(); onEdit(u); }}
                         className="p-1.5 rounded-lg bg-tint hover:bg-tint-strong text-ink-mid hover:text-ink border border-line-strong transition-colors cursor-pointer"
                         title="Chỉnh sửa thông tin"
                       >
@@ -127,13 +137,17 @@ export function UsersTable({
                       </button>
 
                       <button
-                        onClick={() => onDelete(u)}
+                        onClick={(e) => { e.stopPropagation(); onDelete(u); }}
                         disabled={u.email === 'admin@gmail.com'}
                         className="p-1.5 rounded-lg bg-tint hover:bg-danger-bg text-ink-muted hover:text-danger border border-line-strong transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                         title="Xóa tài khoản"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
+
+                      {onViewDetail && (
+                        <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden />
+                      )}
                     </div>
                   </td>
                 </tr>

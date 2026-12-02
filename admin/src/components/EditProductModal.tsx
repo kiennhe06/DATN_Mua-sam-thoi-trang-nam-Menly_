@@ -115,7 +115,7 @@ export function EditProductModal({ product, categories, onClose, onSaved }: Edit
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-md" onMouseDown={(event) => event.target === event.currentTarget && !loading && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onMouseDown={(event) => event.target === event.currentTarget && !loading && onClose()}>
       <section role="dialog" aria-modal="true" aria-labelledby="edit-product-title" className="max-h-[92vh] w-full max-w-3xl overflow-hidden rounded-3xl border border-line-strong bg-panel text-ink shadow-panel-lg">
         <header className="relative overflow-hidden border-b border-line px-6 py-5 sm:px-8">
           <div className="absolute inset-0 bg-gradient-to-r from-camel-tint via-transparent to-transparent" />
@@ -154,8 +154,12 @@ export function EditProductModal({ product, categories, onClose, onSaved }: Edit
                     </select>
                   </label>
                   <label className={labelClass}>
-                    Giá bán (₫)
-                    <input className={fieldClass} type="number" min="0" step="1" value={price} onChange={(event) => setPrice(event.target.value)} required placeholder="350000" />
+                    Giá bán
+                    <div className="relative mt-1.5">
+                      <input className={`${fieldClass} pr-9 mt-0`} type="number" min="0" step="1" value={price} onChange={(event) => setPrice(event.target.value)} required placeholder="350000" />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 select-none text-sm font-semibold text-camel-dark">₫</span>
+                    </div>
+                    {price && <p className="text-right text-xs font-semibold text-camel-dark">{Number(price).toLocaleString('vi-VN')} ₫</p>}
                   </label>
                 </div>
 

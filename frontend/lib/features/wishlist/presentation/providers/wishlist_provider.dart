@@ -32,25 +32,36 @@ class WishlistProvider extends ChangeNotifier {
     return _favorites.any((p) => p.id == productId);
   }
 
-  /// Toggle trai tim yeu thich (Them hoac Xoa) - Dong bo voi Backend
+  /// Toggle trai tim yeu thich (Them hoac Xoa) - Dong bo voi Backend.
+  ///
+  /// Cap nhat lac quan truoc, nhung neu may chu loi thi HOAN TAC lai de trai
+  /// tim khong hien nguoc voi du lieu that (lan mo app sau se khong "nhay").
+  /// Tra ve trang thai yeu thich THUC TE sau cung.
   Future<bool> toggleFavorite(ProductModel product) async {
     final exists = isFavorite(product.id);
 
     if (exists) {
+      final index = _favorites.indexWhere((p) => p.id == product.id);
+      final ProductModel removed = index >= 0 ? _favorites[index] : product;
       _favorites.removeWhere((p) => p.id == product.id);
       notifyListeners();
 
       // Goi API backend DELETE /api/v1/wishlist/:productId
       try {
         await _api.dio.delete('/wishlist/${product.id}');
+        return false;
       } catch (e) {
         AppLogger.canhBao(
           'Không bỏ được yêu thích trên máy chủ',
           khuVuc: _khuVuc,
           loi: e,
         );
+        if (!isFavorite(removed.id)) {
+          _favorites.insert(index < 0 || index > _favorites.length ? 0 : index, removed);
+          notifyListeners();
+        }
+        return true; // van con yeu thich vi da hoan tac
       }
-      return false;
     } else {
       _favorites.insert(0, product);
       notifyListeners();
@@ -58,20 +69,26 @@ class WishlistProvider extends ChangeNotifier {
       // Goi API backend POST /api/v1/wishlist/:productId
       try {
         await _api.dio.post('/wishlist/${product.id}');
+        return true;
       } catch (e) {
         AppLogger.canhBao(
           'Không thêm được yêu thích trên máy chủ',
           khuVuc: _khuVuc,
           loi: e,
         );
+        _favorites.removeWhere((p) => p.id == product.id);
+        notifyListeners();
+        return false; // da bo vi da hoan tac
       }
-      return true;
     }
   }
 
-  /// Xoa khoi danh sach yeu thich
+  /// Xoa khoi danh sach yeu thich (hoan tac neu may chu loi).
   Future<void> removeFavorite(String productId) async {
-    _favorites.removeWhere((p) => p.id == productId);
+    final index = _favorites.indexWhere((p) => p.id == productId);
+    if (index < 0) return;
+    final ProductModel removed = _favorites[index];
+    _favorites.removeAt(index);
     notifyListeners();
 
     try {
@@ -82,25 +99,35 @@ class WishlistProvider extends ChangeNotifier {
         khuVuc: _khuVuc,
         loi: e,
       );
+      if (!isFavorite(productId)) {
+        _favorites.insert(index > _favorites.length ? _favorites.length : index, removed);
+        notifyListeners();
+      }
     }
   }
 
-  /// Xoa toan bo
+  /// Xoa toan bo (tra lai nhung muc xoa that bai tren may chu).
   Future<void> clearAll() async {
-    final ids = _favorites.map((p) => p.id).toList();
+    final List<ProductModel> backup = List<ProductModel>.from(_favorites);
     _favorites.clear();
     notifyListeners();
 
-    for (var id in ids) {
+    final List<ProductModel> failed = [];
+    for (final p in backup) {
       try {
-        await _api.dio.delete('/wishlist/$id');
+        await _api.dio.delete('/wishlist/${p.id}');
       } catch (e) {
         AppLogger.canhBao(
-          'Không xóa được mục yêu thích $id trên máy chủ',
+          'Không xóa được mục yêu thích ${p.id} trên máy chủ',
           khuVuc: _khuVuc,
           loi: e,
         );
+        failed.add(p);
       }
+    }
+    if (failed.isNotEmpty) {
+      _favorites.insertAll(0, failed);
+      notifyListeners();
     }
   }
 

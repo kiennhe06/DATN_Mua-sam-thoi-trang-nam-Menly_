@@ -3,6 +3,7 @@ export type OrderStatus =
   | 'pending_payment'
   | 'paid'
   | 'processing'
+  | 'confirmed'
   | 'shipping'
   // Database co 8 trang thai; thieu 'delivered' va 'expired' o day thi moi
   // don giao xong deu roi xuong nhanh du phong va hien nham "Cho thanh toan".

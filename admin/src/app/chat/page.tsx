@@ -7,20 +7,26 @@ import {
   CheckCheck,
   ChevronUp,
   Clock,
+  MessageSquarePlus,
   MessagesSquare,
   Search,
   Send,
   User,
+  X,
 } from 'lucide-react';
+import { useConfirm } from '../../components/ConfirmDialog';
 import {
   SupportConversation,
   SupportMessage,
   closeSupportConversation,
+  createConversationForCustomer,
+  fetchAdminUsers,
   fetchSupportConversations,
   fetchSupportMessages,
   pingSupportTyping,
   sendSupportMessage,
 } from '../../lib/api';
+import type { UserAccount } from '../../lib/types';
 import { docNguoiDangNhap } from '../../lib/admin-session';
 
 /**
@@ -103,6 +109,7 @@ function mocXinTinMoi(danhSach: SupportMessage[]): string | undefined {
 }
 
 export default function ChatPage() {
+  const confirmDialog = useConfirm();
   const [hoiThoaiList, setHoiThoaiList] = useState<SupportConversation[]>([]);
   const [dangChon, setDangChon] = useState<string | null>(null);
   const [tinNhan, setTinNhan] = useState<SupportMessage[]>([]);
@@ -117,6 +124,13 @@ export default function ChatPage() {
   const [loi, setLoi] = useState<string | null>(null);
   const [idCuaToi, setIdCuaToi] = useState<string | null>(null);
   const [khachDangSoan, setKhachDangSoan] = useState(false);
+
+  // Modal nhắn trước: nhân viên chủ động mở hội thoại với khách
+  const [hienModal, setHienModal] = useState(false);
+  const [danhSachKhach, setDanhSachKhach] = useState<UserAccount[]>([]);
+  const [tuKhoaKhach, setTuKhoaKhach] = useState('');
+  const [dangTaiKhach, setDangTaiKhach] = useState(false);
+  const [dangTaoHoiThoai, setDangTaoHoiThoai] = useState(false);
 
   const khungTin = useRef<HTMLDivElement | null>(null);
   const lanBaoSoan = useRef(0);
@@ -286,11 +300,13 @@ export default function ChatPage() {
   /** Ket thuc hoi thoai dang mo, hoi lai mot cau truoc khi lam. */
   async function ketThucHoiThoai() {
     if (!hoiThoaiDangMo || dangDong) return;
-    const dong = window.confirm(
-      `Kết thúc hội thoại với ${tenKhach(hoiThoaiDangMo)}?\n\n` +
+    const dong = await confirmDialog({
+      title: `Kết thúc hội thoại với ${tenKhach(hoiThoaiDangMo)}?`,
+      message:
         'Hội thoại sẽ rời khỏi danh sách nhưng tin nhắn vẫn được giữ lại. ' +
         'Khách nhắn tiếp sẽ mở một hội thoại mới.',
-    );
+      confirmLabel: 'Kết thúc',
+    });
     if (!dong) return;
 
     setDangDong(true);
@@ -305,6 +321,50 @@ export default function ChatPage() {
       setDangDong(false);
     }
   }
+
+  async function moModalNhanTruoc() {
+    setHienModal(true);
+    setTuKhoaKhach('');
+    if (danhSachKhach.length > 0) return;
+    setDangTaiKhach(true);
+    try {
+      const tat = await fetchAdminUsers();
+      setDanhSachKhach(tat.filter((u) => u.role === 'customer'));
+    } catch {
+      // Vẫn mở modal, người dùng thấy danh sách rỗng và có thể thử lại
+    } finally {
+      setDangTaiKhach(false);
+    }
+  }
+
+  async function nhanTruocVoiKhach(customerId: string) {
+    if (dangTaoHoiThoai) return;
+    setDangTaoHoiThoai(true);
+    try {
+      const { conversation, messages } = await createConversationForCustomer(customerId);
+      setHoiThoaiList((truoc) => {
+        const daCoId = truoc.some((item) => item.id === conversation.id);
+        return daCoId ? truoc : [conversation, ...truoc];
+      });
+      setTinNhan(messages);
+      setConTinCu(messages.length === 50);
+      dangXemTinMoi.current = true;
+      setDangChon(conversation.id);
+      setHienModal(false);
+    } catch (error) {
+      setLoi(error instanceof Error ? error.message : 'Không mở được hội thoại.');
+    } finally {
+      setDangTaoHoiThoai(false);
+    }
+  }
+
+  const khachHienThi = useMemo(() => {
+    const tu = boDau(tuKhoaKhach.trim());
+    if (!tu) return danhSachKhach;
+    return danhSachKhach.filter((u) =>
+      boDau(`${u.fullName ?? u.name ?? ''} ${u.email}`).includes(tu),
+    );
+  }, [danhSachKhach, tuKhoaKhach]);
 
   const hoiThoaiDangMo = hoiThoaiList.find((item) => item.id === dangChon) ?? null;
 
@@ -354,13 +414,24 @@ export default function ChatPage() {
           {/* Cot trai: danh sach hoi thoai */}
           <section className="flex max-h-[76vh] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-xl">
             <div className="border-b border-line px-3.5 py-3">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-                <MessagesSquare className="h-4 w-4 text-camel-dark" />
-                Hội thoại
-                <span className="ml-auto text-[11px] font-semibold text-ink-muted">
-                  {hoiThoaiList.length}
-                </span>
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="flex flex-1 items-center gap-2 text-sm font-bold text-ink">
+                  <MessagesSquare className="h-4 w-4 text-camel-dark" />
+                  Hội thoại
+                  <span className="text-[11px] font-semibold text-ink-muted">
+                    {hoiThoaiList.length}
+                  </span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={moModalNhanTruoc}
+                  title="Nhân viên chủ động nhắn tin với khách hàng"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-camel px-2 py-1 text-[10px] font-bold text-ink transition-colors hover:bg-camel-hover"
+                >
+                  <MessageSquarePlus className="h-3 w-3" />
+                  Nhắn trước
+                </button>
+              </div>
               {soKhachDangDoi > 0 && (
                 <p className="mt-0.5 text-[11px] font-semibold text-danger">
                   {soKhachDangDoi} khách đang chờ trả lời
@@ -463,9 +534,11 @@ export default function ChatPage() {
               className="flex-1 space-y-1.5 overflow-y-auto bg-tint/40 px-4 py-3"
             >
               {!dangChon ? (
-                <p className="py-16 text-center text-xs text-ink-muted">
-                  Chọn một khách ở danh sách bên trái để bắt đầu trả lời.
-                </p>
+                <div className="flex h-full items-center justify-center px-6 py-10">
+                  <p className="text-center text-xs text-ink-muted">
+                    Chọn một khách ở danh sách bên trái để bắt đầu trả lời.
+                  </p>
+                </div>
               ) : dangTaiTinNhan ? (
                 <p className="py-16 text-center text-xs text-ink-muted">Đang tải tin nhắn...</p>
               ) : tinNhan.length === 0 ? (
@@ -566,6 +639,91 @@ export default function ChatPage() {
           </section>
         </div>
       </main>
+
+      {/* Modal nhắn trước: nhân viên chọn khách để chủ động mở hội thoại */}
+      {hienModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4 backdrop-blur-sm"
+          onClick={() => setHienModal(false)}
+        >
+          <div
+            className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-xl"
+            style={{ maxHeight: '80vh' }}
+            onClick={(su) => su.stopPropagation()}
+          >
+            {/* Header modal */}
+            <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+              <MessageSquarePlus className="h-4 w-4 shrink-0 text-camel-dark" />
+              <h3 className="flex-1 text-sm font-bold text-ink">Nhắn trước với khách hàng</h3>
+              <button
+                type="button"
+                onClick={() => setHienModal(false)}
+                className="cursor-pointer rounded-lg p-1 text-ink-muted transition-colors hover:bg-tint hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Ô tìm kiếm */}
+            <div className="border-b border-line px-4 py-2.5">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-ink-muted" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={tuKhoaKhach}
+                  onChange={(su) => setTuKhoaKhach(su.target.value)}
+                  placeholder="Tìm theo tên hoặc email..."
+                  className="w-full rounded-lg border border-line bg-panel py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-muted focus:border-camel focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Danh sách khách */}
+            <div className="flex-1 overflow-y-auto">
+              {dangTaiKhach ? (
+                <p className="py-10 text-center text-xs text-ink-muted">Đang tải danh sách...</p>
+              ) : khachHienThi.length === 0 ? (
+                <p className="py-10 text-center text-xs text-ink-muted">
+                  {tuKhoaKhach.trim() ? 'Không tìm thấy khách nào.' : 'Chưa có khách hàng nào.'}
+                </p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {khachHienThi.map((khach) => (
+                    <li key={khach.id}>
+                      <button
+                        type="button"
+                        disabled={dangTaoHoiThoai}
+                        onClick={() => nhanTruocVoiKhach(khach.id)}
+                        className="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-tint disabled:opacity-50"
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tint text-camel-dark">
+                          <User className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-semibold text-ink">
+                            {khach.fullName ?? khach.name ?? 'Khách hàng'}
+                          </p>
+                          <p className="truncate text-[11px] text-ink-muted">{khach.email}</p>
+                        </div>
+                        <span className="shrink-0 text-[11px] text-ink-muted">
+                          {dangTaoHoiThoai ? '...' : '→'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="border-t border-line px-4 py-2.5">
+              <p className="text-[11px] text-ink-muted">
+                Chọn một khách để mở hội thoại — nếu đã có hội thoại đang mở thì chuyển sang đó.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

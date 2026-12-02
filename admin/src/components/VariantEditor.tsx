@@ -63,6 +63,33 @@ export function VariantEditor({
     onChange([...variants, ...danhSachMau.map((color) => ({ size, color, sku: '', stock: '0' }))]);
   };
 
+  const chonTatCaSize = () => {
+    const mauHienTai = mauDangChon.length > 0 ? mauDangChon : [MAU_SAN_PHAM[0].ten];
+    const combos: BienTheNhap[] = [];
+    const daCo = new Set<string>();
+    for (const size of sizeHienThi) {
+      for (const color of mauHienTai) {
+        const k = khoaCua(size, color);
+        if (!daCo.has(k)) { daCo.add(k); combos.push({ size, color, sku: '', stock: '0' }); }
+      }
+    }
+    onChange(combos);
+  };
+
+  const chonTatCaMau = () => {
+    const mauTatCa = MAU_SAN_PHAM.map((m) => m.ten);
+    const sizeDung = sizeDangChon.length > 0 ? sizeDangChon : [sizeHienThi[0]];
+    const combos: BienTheNhap[] = [];
+    const daCo = new Set<string>();
+    for (const size of sizeDung) {
+      for (const color of mauTatCa) {
+        const k = khoaCua(size, color);
+        if (!daCo.has(k)) { daCo.add(k); combos.push({ size, color, sku: '', stock: '0' }); }
+      }
+    }
+    onChange(combos);
+  };
+
   const toggleMau = (color: string) => {
     if (variants.some((variant) => variant.color === color)) {
       const conLai = variants.filter((variant) => variant.color !== color);
@@ -114,7 +141,14 @@ export function VariantEditor({
     <div className="space-y-3">
       <div className="space-y-3 rounded-xl border border-line bg-tint p-3">
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold text-ink-mid">Size (chọn nhiều)</p>
+          <div className="mb-1.5 flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-ink-mid">Size (chọn nhiều)</p>
+            <div className="flex gap-2 text-[10px] font-semibold">
+              <button type="button" onClick={chonTatCaSize} className="text-camel-dark hover:underline">Tất cả</button>
+              <span className="text-ink-muted">·</span>
+              <button type="button" onClick={() => { const f = sizeHienThi[0]; const c = mauDangChon[0] ?? MAU_SAN_PHAM[0].ten; onChange([{ size: f, color: c, sku: '', stock: '0' }]); }} className="text-ink-muted hover:underline">Bỏ hết</button>
+            </div>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {sizeHienThi.map((size) => {
               const dangChon = sizeDangChon.includes(size);
@@ -134,7 +168,14 @@ export function VariantEditor({
         </div>
 
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold text-ink-mid">Màu (chọn nhiều)</p>
+          <div className="mb-1.5 flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-ink-mid">Màu (chọn nhiều)</p>
+            <div className="flex gap-2 text-[10px] font-semibold">
+              <button type="button" onClick={chonTatCaMau} className="text-camel-dark hover:underline">Tất cả</button>
+              <span className="text-ink-muted">·</span>
+              <button type="button" onClick={() => { const s = sizeDangChon[0] ?? sizeHienThi[0]; onChange([{ size: s, color: MAU_SAN_PHAM[0].ten, sku: '', stock: '0' }]); }} className="text-ink-muted hover:underline">Bỏ hết</button>
+            </div>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {MAU_SAN_PHAM.map((mau) => {
               const dangChon = mauDangChon.includes(mau.ten);
@@ -198,88 +239,96 @@ export function VariantEditor({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs font-semibold text-ink-mid">{variants.length} biến thể</p>
-        <div className="flex items-center gap-2">
-          <input
-            className={`${fieldClass} w-28 py-1.5 text-xs`}
-            type="number"
-            min="0"
-            step="1"
-            value={tonChung}
-            onChange={(event) => setTonChung(event.target.value)}
-            placeholder="Tồn kho"
-            aria-label="Tồn kho điền cho tất cả biến thể"
-          />
+        <p className="text-xs font-semibold text-ink-mid">
+          {variants.length} biến thể
+        </p>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] text-ink-muted">Điền tồn kho hàng loạt:</span>
+          <div className="relative">
+            <input
+              className="w-24 rounded-lg border border-line-strong bg-panel px-2 py-1.5 pr-8 text-xs text-ink placeholder:text-ink-muted focus:border-camel focus:outline-none"
+              type="number"
+              min="0"
+              step="1"
+              value={tonChung}
+              onChange={(event) => setTonChung(event.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); dienTonChoTatCa(); } }}
+              placeholder="0"
+              aria-label="Tồn kho điền cho tất cả biến thể"
+            />
+            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 select-none text-[10px] font-semibold text-ink-muted">sp</span>
+          </div>
           <button
             type="button"
             onClick={dienTonChoTatCa}
-            className="shrink-0 cursor-pointer rounded-lg border border-line-strong bg-panel px-3 py-1.5 text-xs font-semibold text-ink-mid hover:border-camel"
+            className="shrink-0 cursor-pointer rounded-lg border border-camel/40 bg-camel-tint px-3 py-1.5 text-xs font-semibold text-camel-dark hover:bg-camel/20"
           >
-            Điền cho tất cả
+            Điền tất cả
           </button>
         </div>
       </div>
 
-      {variants.map((variant, index) => (
+      {/* Bang bien the gon — header + tung dong */}
+      <div className="overflow-hidden rounded-xl border border-line">
+        <div className="grid grid-cols-[1.4fr_1.6fr_0.8fr_32px] gap-x-2 border-b border-line bg-tint px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+          <span>Biến thể</span>
+          <span>SKU</span>
+          <span>Tồn kho</span>
+          <span />
+        </div>
+        {variants.map((variant, index) => (
           <div
             key={khoaCua(variant.size, variant.color)}
-            className="grid items-end gap-3 rounded-xl border border-line bg-tint p-3 md:grid-cols-[1.2fr_1.3fr_0.7fr_auto]"
+            className="grid grid-cols-[1.4fr_1.6fr_0.8fr_32px] items-center gap-x-2 border-b border-line px-3 py-1.5 last:border-b-0 hover:bg-tint/60"
           >
-            <div className="space-y-1 text-[11px] font-semibold text-ink-mid">
-              Biến thể
-              <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-panel px-3 py-2.5 text-sm text-ink">
-                <span
-                  className="h-4 w-4 shrink-0 rounded-full border border-line-strong"
-                  style={{ background: maMau(variant.color) ?? 'transparent' }}
-                />
-                <span className="font-semibold">{variant.size}</span>
-                <span className="text-ink-muted">·</span>
-                <span className="font-normal">{variant.color}</span>
-              </div>
+            <div className="flex items-center gap-1.5 text-sm">
+              <span
+                className="h-3 w-3 shrink-0 rounded-full border border-line-strong"
+                style={{ background: maMau(variant.color) ?? 'transparent' }}
+              />
+              <span className="font-semibold text-ink">{variant.size}</span>
+              <span className="text-ink-muted">·</span>
+              <span className="truncate text-xs text-ink-mid">{variant.color}</span>
             </div>
-            <label className="space-y-1 text-[11px] font-semibold text-ink-mid">
-              SKU
-              <input
-                className={fieldClass}
-                aria-label={`SKU biến thể ${index + 1}`}
-                value={variant.sku}
-                onChange={(event) => setO(index, 'sku', event.target.value)}
-                maxLength={100}
-                placeholder="Để trống sẽ tự tạo"
-              />
-            </label>
-            <label className="space-y-1 text-[11px] font-semibold text-ink-mid">
-              Tồn kho
-              <input
-                className={`${fieldClass} ${
-                  daCoTrenMayChu(variant) ? 'cursor-not-allowed bg-tint text-ink-muted' : ''
-                }`}
-                aria-label={`Tồn kho biến thể ${index + 1}`}
-                type="number"
-                min="0"
-                step="1"
-                value={variant.stock}
-                onChange={(event) => setO(index, 'stock', event.target.value)}
-                readOnly={daCoTrenMayChu(variant)}
-                title={
-                  daCoTrenMayChu(variant)
-                    ? 'Sửa tồn kho ở mục Kho để được ghi nhật ký và không ghi đè đơn vừa bán'
-                    : undefined
-                }
-                required
-              />
-            </label>
+            <input
+              className="w-full rounded border border-line-strong bg-panel px-2 py-1 text-xs text-ink placeholder:text-ink-muted focus:border-camel focus:outline-none"
+              aria-label={`SKU biến thể ${index + 1}`}
+              value={variant.sku}
+              onChange={(event) => setO(index, 'sku', event.target.value)}
+              maxLength={100}
+              placeholder="Tự tạo"
+            />
+            <input
+              className={`w-full rounded border border-line-strong bg-panel px-2 py-1 text-xs text-ink focus:border-camel focus:outline-none ${
+                daCoTrenMayChu(variant) ? 'cursor-not-allowed bg-tint text-ink-muted' : ''
+              }`}
+              aria-label={`Tồn kho biến thể ${index + 1}`}
+              type="number"
+              min="0"
+              step="1"
+              value={variant.stock}
+              onChange={(event) => setO(index, 'stock', event.target.value)}
+              onFocus={(e) => e.target.select()}
+              readOnly={daCoTrenMayChu(variant)}
+              title={
+                daCoTrenMayChu(variant)
+                  ? 'Sửa tồn kho ở mục Kho để được ghi nhật ký và không ghi đè đơn vừa bán'
+                  : undefined
+              }
+              required
+            />
             <button
               type="button"
               aria-label={`Xóa biến thể ${index + 1}`}
               disabled={variants.length === 1}
               onClick={() => onChange(variants.filter((_, i) => i !== index))}
-              className="flex h-[42px] items-center justify-center rounded-lg px-2 text-ink-muted hover:bg-danger-bg hover:text-danger disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-7 w-7 items-center justify-center rounded text-ink-muted hover:bg-danger-bg hover:text-danger disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

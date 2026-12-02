@@ -28,7 +28,7 @@ export function DeleteProductModal({ product, onClose, onDeleted }: DeleteProduc
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-md" onMouseDown={(event) => event.target === event.currentTarget && !loading && onClose()}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4" onMouseDown={(event) => event.target === event.currentTarget && !loading && onClose()}>
       <section role="alertdialog" aria-modal="true" aria-labelledby="delete-product-title" aria-describedby="delete-product-description" className="w-full max-w-md overflow-hidden rounded-3xl border border-danger-line bg-panel text-ink shadow-panel-lg">
         <header className="relative overflow-hidden border-b border-line px-6 pb-5 pt-6">
           <div className="absolute inset-0 bg-gradient-to-br from-danger-bg via-transparent to-transparent" />

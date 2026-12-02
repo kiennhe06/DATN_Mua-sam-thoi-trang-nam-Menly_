@@ -119,8 +119,8 @@ export function ChangeOrderStatusModal({
                 ))}
               </select>
               <p className="mt-1 text-[11px] leading-4 text-ink-muted">
-                Đơn hàng đi theo thứ tự: Chờ thanh toán → Đang xử lý → Đang giao hàng →
-                Đã giao hàng → Đã hoàn tất.
+                Đơn hàng đi theo thứ tự: Chờ thanh toán → Đang xử lý → Đã xác nhận →
+                Đang giao hàng → Đã giao hàng → Đã hoàn tất.
               </p>
             </div>
 
@@ -193,7 +193,7 @@ export function ChangeOrderStatusModal({
               type="button"
               disabled={updating || loi !== null}
               onClick={onSave}
-              className="px-5 py-2 rounded-xl text-xs font-bold bg-camel text-ink hover:bg-camel-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="px-5 py-2 rounded-xl text-xs font-bold bg-camel text-white hover:bg-camel-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {updating ? 'Đang cập nhật...' : huyDon ? 'Xác nhận hủy đơn' : 'Lưu trạng thái'}
             </button>

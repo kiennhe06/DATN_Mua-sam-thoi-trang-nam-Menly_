@@ -120,7 +120,7 @@ export function CreateProductModal({ categories, onClose, onCreated }: CreatePro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
       <section className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-line-strong bg-panel p-6 text-ink shadow-panel-lg">
         <div className="mb-6 flex items-start justify-between border-b border-line pb-4">
           <div>
@@ -149,8 +149,12 @@ export function CreateProductModal({ categories, onClose, onCreated }: CreatePro
               </select>
             </label>
             <label className="space-y-1.5 text-sm font-medium text-ink-mid">
-              Giá bán (₫) <span className="text-danger">*</span>
-              <input className={fieldClass} type="number" min="0" step="1" value={price} onChange={(event) => setPrice(event.target.value)} required placeholder="350000" />
+              Giá bán <span className="text-danger">*</span>
+              <div className="relative">
+                <input className={`${fieldClass} pr-9`} type="number" min="0" step="1" value={price} onChange={(event) => setPrice(event.target.value)} required placeholder="350000" />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 select-none text-sm font-semibold text-camel-dark">₫</span>
+              </div>
+              {price && <p className="text-right text-xs font-semibold text-camel-dark">{Number(price).toLocaleString('vi-VN')} ₫</p>}
             </label>
             <label className="space-y-1.5 text-sm font-medium text-ink-mid">
               Ảnh đại diện (URL)
@@ -167,7 +171,7 @@ export function CreateProductModal({ categories, onClose, onCreated }: CreatePro
 
           <label className="block space-y-1.5 text-sm font-medium text-ink-mid">
             Mô tả
-            <textarea className={`${fieldClass} min-h-24 resize-y`} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={5000} placeholder="Mô tả chất liệu, kiểu dáng và đặc điểm sản phẩm..." />
+            <textarea className={`${fieldClass} min-h-16 resize-y`} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={5000} placeholder="Mô tả chất liệu, kiểu dáng và đặc điểm sản phẩm..." />
           </label>
 
           <div className="space-y-3">

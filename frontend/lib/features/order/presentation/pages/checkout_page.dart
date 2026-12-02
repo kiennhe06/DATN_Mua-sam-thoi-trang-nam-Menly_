@@ -304,12 +304,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
         }
       }
 
+      // Khi tong don = 0 (voucher giam het), khong dung vnpay vi gateway
+      // yeu cau toi thieu 1.000d. Dat thang nhu COD de backend set status processing.
+      final effectivePaymentMethod = (total <= 0 && _paymentMethod == 'vnpay') ? 'cod' : _paymentMethod;
+
       final createdOrder = await orderProv.createOrder(
         items: items,
         shipName: name,
         shipPhone: phone,
         shipAddress: address,
-        paymentMethod: _paymentMethod,
+        paymentMethod: effectivePaymentMethod,
         subtotal: subtotal,
         discountAmount: discount,
         shippingFee: shippingFee,
@@ -325,7 +329,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      if (_paymentMethod == 'vnpay') {
+      if (effectivePaymentMethod == 'vnpay') {
         final paymentSuccess = await Navigator.push<bool>(
           context,
           MaterialPageRoute(
@@ -1067,27 +1071,85 @@ class _CheckoutPageState extends State<CheckoutPage> {
     return Container(
       decoration: _cardDecoration(c),
       child: Column(children: [
-        CheckboxListTile(
-          value: _useWallet,
-          activeColor: c.primary,
-          onChanged: _walletBalance > 0
-              ? (value) => setState(() => _useWallet = value ?? false)
+        // Vi row - compact
+        InkWell(
+          onTap: _walletBalance > 0
+              ? () => setState(() => _useWallet = !_useWallet)
               : null,
-          title: const Text('Dùng ví của tôi'),
-          subtitle: Text(
-            'Số dư ${formatPrice(_walletBalance)}${walletAmount > 0 ? ' · Trừ ${formatPrice(walletAmount)}' : ''}',
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTheme.radiusXl)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+            child: Row(children: [
+              Container(
+                width: 36, height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                ),
+                child: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: Color(0xFF2563EB)),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Dùng ví của tôi',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: c.textPrimary)),
+                  Text(
+                    'Số dư ${formatPrice(_walletBalance)}${walletAmount > 0 && _useWallet ? ' · Trừ ${formatPrice(walletAmount)}' : ''}',
+                    style: TextStyle(fontSize: 11.5, color: _walletBalance > 0 ? c.textSecondary : c.textMuted),
+                  ),
+                ],
+              )),
+              Checkbox(
+                value: _useWallet,
+                activeColor: const Color(0xFF2563EB),
+                onChanged: _walletBalance > 0
+                    ? (v) => setState(() => _useWallet = v ?? false)
+                    : null,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ]),
           ),
         ),
         Divider(height: 1, color: c.border),
-        CheckboxListTile(
-          value: _useCoins,
-          activeColor: c.primary,
-          onChanged: _coinBalance > 0
-              ? (value) => setState(() => _useCoins = value ?? false)
+        // Xu row - compact
+        InkWell(
+          onTap: _coinBalance > 0
+              ? () => setState(() => _useCoins = !_useCoins)
               : null,
-          title: const Text('Dùng xu'),
-          subtitle: Text(
-            'Có ${formatNumber(_coinBalance)} xu · Tối đa 20% tiền hàng${coinAmount > 0 ? ' · Dùng $coinAmount xu' : ''}',
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppTheme.radiusXl)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+            child: Row(children: [
+              Container(
+                width: 36, height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEA580C).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                ),
+                child: const Icon(Icons.monetization_on_outlined, size: 18, color: Color(0xFFEA580C)),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Dùng xu tích lũy',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: c.textPrimary)),
+                  Text(
+                    'Có ${formatNumber(_coinBalance)} xu · Tối đa 20% tiền hàng${coinAmount > 0 && _useCoins ? ' · Dùng $coinAmount xu' : ''}',
+                    style: TextStyle(fontSize: 11.5, color: _coinBalance > 0 ? c.textSecondary : c.textMuted),
+                  ),
+                ],
+              )),
+              Checkbox(
+                value: _useCoins,
+                activeColor: const Color(0xFFEA580C),
+                onChanged: _coinBalance > 0
+                    ? (v) => setState(() => _useCoins = v ?? false)
+                    : null,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ]),
           ),
         ),
       ]),

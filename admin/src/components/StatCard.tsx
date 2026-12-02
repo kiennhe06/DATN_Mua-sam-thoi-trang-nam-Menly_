@@ -21,7 +21,7 @@ export function StatCard({
 }: StatCardProps) {
   const colorMap = {
     amber: 'bg-camel-tint text-camel-dark border-camel/30',
-    blue: 'bg-blue-50 text-blue-700 border-blue-200',
+    blue: 'bg-steel/10 text-steel border-blue-200',
     emerald: 'bg-ok-bg text-ok border-ok-line',
     purple: 'bg-purple-50 text-purple-700 border-purple-200',
   };

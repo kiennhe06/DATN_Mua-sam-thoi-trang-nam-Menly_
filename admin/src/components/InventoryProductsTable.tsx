@@ -141,13 +141,13 @@ export function InventoryProductsTable({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-line text-xs text-ink-muted uppercase tracking-wider font-semibold bg-tint">
-                <th className="py-3 px-4">Sản phẩm</th>
-                <th className="py-3 px-4">Danh mục</th>
-                <th className="py-3 px-4">Giá bán</th>
-                <th className="py-3 px-4">Tổng số lượng có</th>
-                <th className="py-3 px-4">Phân loại & Tồn kho (Size trên / Màu dưới)</th>
-                <th className="py-3 px-4 text-right">Hiệu chỉnh</th>
+              <tr className="border-b border-line text-[11px] text-ink-muted uppercase tracking-wider font-semibold bg-tint">
+                <th className="py-2 px-3">Sản phẩm</th>
+                <th className="py-2 px-3">Danh mục</th>
+                <th className="py-2 px-3">Giá bán</th>
+                <th className="py-2 px-3">Tồn kho</th>
+                <th className="py-2 px-3">Size & Màu</th>
+                <th className="py-2 px-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line text-ink-mid text-xs">
@@ -163,31 +163,28 @@ export function InventoryProductsTable({
                       muc === 'du' ? '' : 'bg-danger-bg/40'
                     }`}
                   >
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-tint border border-line-strong flex items-center justify-center shrink-0">
-                          <Shirt className="w-5 h-5 text-camel-dark" />
+                    <td className="py-2 px-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-tint border border-line-strong flex items-center justify-center shrink-0">
+                          <Shirt className="w-3.5 h-3.5 text-camel-dark" />
                         </div>
-                        <div>
-                          <p className="font-semibold text-ink line-clamp-1">{p.name}</p>
-                          <p className="text-[11px] font-mono text-ink-muted">ID: {p.id.slice(0, 13)}...</p>
-                        </div>
+                        <p className="font-semibold text-ink line-clamp-1">{p.name}</p>
                       </div>
                     </td>
 
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded-md bg-panel border border-line text-ink-mid text-[11px]">
+                    <td className="py-2 px-3">
+                      <span className="px-1.5 py-0.5 rounded bg-panel border border-line text-ink-mid text-[11px]">
                         {getCategoryName(p)}
                       </span>
                     </td>
 
-                    <td className="py-3 px-4 font-mono font-semibold text-ink">
+                    <td className="py-2 px-3 font-mono font-semibold text-ink whitespace-nowrap">
                       {p.price.toLocaleString('vi-VN')} đ
                     </td>
 
-                    <td className="py-3 px-4">
+                    <td className="py-2 px-3">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono font-bold text-xs border ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono font-bold text-[11px] border ${
                           muc === 'du'
                             ? 'bg-ok-bg text-ok border-ok-line'
                             : 'bg-danger-bg text-danger border-danger-line'
@@ -198,7 +195,7 @@ export function InventoryProductsTable({
                             muc === 'du' ? 'bg-ok' : 'bg-danger'
                           }`}
                         />
-                        {totalStock} cái
+                        {totalStock}
                         {muc !== 'du' && (
                           <span className="font-sans text-[10px] font-semibold">
                             · {nhanTonKho(muc)}
@@ -207,11 +204,11 @@ export function InventoryProductsTable({
                       </span>
                     </td>
 
-                    <td className="py-3 px-4 min-w-[260px]">
+                    <td className="py-2 px-3">
                       <CompactVariantDisplay variants={variants} showStockCount={true} />
                     </td>
 
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-2 px-3 text-right">
                       {variants.length > 0 && (
                         <button
                           onClick={() => {
@@ -221,7 +218,7 @@ export function InventoryProductsTable({
                             const canNhap = [...variants].sort((a, b) => a.stock - b.stock)[0];
                             onSelectVariantToAdjust(canNhap.id);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-tint hover:bg-tint-strong text-camel-dark border border-line-strong text-[11px] font-semibold transition-all inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-0.5 rounded-lg bg-tint hover:bg-tint-strong text-camel-dark border border-line-strong text-[11px] font-semibold transition-all inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Edit3 className="w-3 h-3" />
                           Nhập kho

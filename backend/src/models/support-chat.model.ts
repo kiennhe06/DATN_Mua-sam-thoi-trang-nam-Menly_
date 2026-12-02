@@ -81,6 +81,58 @@ export class SupportChatModel {
    * khong con nam trong danh sach dang mo. Khach nhan tiep thi
    * getOrCreateOpenConversation se tu mo mot hoi thoai moi.
    */
+  /**
+   * Tao hoac mo lai hoi thoai cho mot khach hang cu the (staff chu dong nhan).
+   *
+   * Neu khach da co hoi thoai dang mo thi tra ve luon (khong tao them). Neu
+   * hoi thoai truoc da dong, mo lai bang cach chuyen status -> 'open' de giu
+   * lich su tin nhan. Neu chua co bao gio thi tao moi.
+   */
+  async createOrReopenForCustomer(customerId: string): Promise<SupportConversation> {
+    const { data: existing, error: findOpenError } = await this.db
+      .from('support_conversations')
+      .select('*')
+      .eq('user_id', customerId)
+      .eq('status', 'open')
+      .maybeSingle();
+
+    if (findOpenError) throw new Error(findOpenError.message);
+    if (existing) return existing as SupportConversation;
+
+    // Reopen most recent closed conversation to keep history.
+    const { data: closed } = await this.db
+      .from('support_conversations')
+      .select('*')
+      .eq('user_id', customerId)
+      .eq('status', 'closed')
+      .order('last_message_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (closed) {
+      const { data: reopened, error: reopenError } = await this.db
+        .from('support_conversations')
+        .update({ status: 'open' })
+        .eq('id', closed.id)
+        .select('*')
+        .single();
+
+      if (reopenError) throw new Error(reopenError.message);
+      return reopened as SupportConversation;
+    }
+
+    const { data: created, error: createError } = await this.db
+      .from('support_conversations')
+      .insert({ user_id: customerId })
+      .select('*')
+      .single();
+
+    if (createError || !created) {
+      throw new Error(createError?.message ?? 'Không thể tạo hội thoại CSKH');
+    }
+    return created as SupportConversation;
+  }
+
   async closeConversation(conversationId: string): Promise<void> {
     const { error } = await this.db
       .from('support_conversations')

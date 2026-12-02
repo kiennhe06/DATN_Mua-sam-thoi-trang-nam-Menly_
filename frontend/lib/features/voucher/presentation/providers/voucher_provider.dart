@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/app_logger.dart';
 import 'package:menly_app/features/voucher/data/models/voucher_model.dart';
 
 /// Khu vuc ghi log cua ma giam gia.
 const String _khuVuc = 'Voucher';
+
+/// Khoa luu danh sach voucher da thu thap duoi may (ton tai qua lan mo app).
+const String _keyCollected = 'collected_voucher_ids';
 
 /// Provider quan ly Khuyen mai & Gom ma giam gia
 /// Phu trach boi: Thanh Toan (TM10, AP-VC1)
@@ -17,7 +21,25 @@ class VoucherProvider extends ChangeNotifier {
   String? _error;
 
   VoucherProvider({bool autoLoad = true}) {
+    _loadCollected();
     if (autoLoad) loadVouchers();
+  }
+
+  /// Nap lai danh sach ma da thu thap tu bo nho may (de nut "Da luu" khong bi
+  /// reset moi lan mo lai app).
+  Future<void> _loadCollected() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(_keyCollected) ?? const [];
+      if (saved.isNotEmpty) {
+        _collectedVoucherIds
+          ..clear()
+          ..addAll(saved);
+        notifyListeners();
+      }
+    } catch (e) {
+      AppLogger.canhBao('Không đọc được voucher đã lưu', khuVuc: _khuVuc, loi: e);
+    }
   }
 
   List<VoucherModel> get vouchers => _vouchers;
@@ -79,9 +101,15 @@ class VoucherProvider extends ChangeNotifier {
   bool isCollected(String voucherId) =>
       _collectedVoucherIds.contains(voucherId);
 
-  /// Thu thap / Luu voucher (TM10)
-  void collectVoucher(String voucherId) {
-    _collectedVoucherIds.add(voucherId);
+  /// Thu thap / Luu voucher (TM10). Luu xuong may de ton tai qua cac lan mo app.
+  Future<void> collectVoucher(String voucherId) async {
+    if (!_collectedVoucherIds.add(voucherId)) return;
     notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_keyCollected, _collectedVoucherIds.toList());
+    } catch (e) {
+      AppLogger.canhBao('Không lưu được voucher xuống máy', khuVuc: _khuVuc, loi: e);
+    }
   }
 }

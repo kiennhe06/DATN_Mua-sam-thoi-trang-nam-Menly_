@@ -44,25 +44,23 @@ export function Header({ title, subtitle, onRefresh }: HeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 py-3.5 pl-16 backdrop-blur-xl sm:px-6 sm:pl-16 md:px-8 md:pl-8">
+    <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-line bg-panel px-4 py-3 pl-16 sm:px-6 sm:pl-16 md:px-6 md:pl-6"
+      style={{ boxShadow: '0 1px 0 rgba(0,0,0,0.06)' }}>
       <div className="min-w-0">
-        <p className="mb-1 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-camel-dark sm:block">
-          Menly / Quản trị
-        </p>
-        <h1 className="truncate text-base font-bold tracking-tight text-ink sm:text-xl">{title}</h1>
+        <h1 className="truncate text-base font-bold text-ink sm:text-lg">{title}</h1>
         {subtitle && (
-          <p className="mt-1 hidden max-w-3xl truncate text-xs text-ink-muted sm:block">{subtitle}</p>
+          <p className="mt-0.5 hidden max-w-3xl truncate text-xs text-ink-muted sm:block">{subtitle}</p>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <div className="hidden items-center gap-2.5 border-r border-line pr-4 lg:flex">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-camel/25 bg-camel-tint text-camel-dark">
-            <ShieldCheck className="h-4 w-4" />
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="hidden items-center gap-2 rounded-xl border border-line bg-tint px-3 py-2 lg:flex">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-camel-tint text-camel">
+            <ShieldCheck className="h-3.5 w-3.5" />
           </span>
-          <div className="max-w-40">
-            <p className="truncate text-xs font-semibold text-ink">{identity}</p>
-            <p className="mt-0.5 text-[10px] text-ink-muted">Quản trị viên</p>
+          <div className="max-w-36">
+            <p className="truncate text-[11px] font-semibold text-ink">{identity}</p>
+            <p className="text-[9px] text-ink-muted">Quản trị viên</p>
           </div>
         </div>
 
@@ -70,7 +68,7 @@ export function Header({ title, subtitle, onRefresh }: HeaderProps) {
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-panel text-ink-mid shadow-panel transition hover:border-line-strong hover:bg-tint hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-panel text-ink-muted transition-all duration-150 hover:bg-camel-tint hover:text-camel"
             title="Làm mới dữ liệu"
             aria-label="Làm mới dữ liệu"
           >
@@ -81,7 +79,7 @@ export function Header({ title, subtitle, onRefresh }: HeaderProps) {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-ink-mid shadow-panel transition hover:border-danger-line hover:bg-danger-bg hover:text-danger sm:px-3"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-[12px] font-medium text-ink-muted transition-all duration-150 hover:border-danger-line hover:bg-danger-bg hover:text-danger"
           title="Đăng xuất khỏi hệ thống"
         >
           <LogOut className="h-4 w-4" />

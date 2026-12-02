@@ -273,9 +273,10 @@ router.get('/orders', async (req, res, next) => {
 
   const limitRaw = typeof req.query.limit === 'string' ? Number.parseInt(req.query.limit, 10) : NaN;
   const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? limitRaw : undefined;
+  const userId = typeof req.query.userId === 'string' && req.query.userId ? req.query.userId : undefined;
 
   try {
-    const data = await orderModel.adminListOrders({ status: statusRaw, limit, from, to });
+    const data = await orderModel.adminListOrders({ status: statusRaw, limit, from, to, userId });
     return res.json({ data });
   } catch (error) {
     return next(error);
