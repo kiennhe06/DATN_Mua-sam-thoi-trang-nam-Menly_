@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/chat_message_bubble_overlay.dart';
 import '../../features/auth/presentation/pages/profile_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
@@ -50,46 +51,52 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         setState(() => _currentIndex = notif.targetIndex);
         return true;
       },
-      child: Scaffold(
-        extendBody: false,
-        body: IndexedStack(
-          index: _currentIndex,
-          children: _pages,
-        ),
-        bottomNavigationBar: AppBottomNav(
-          currentIndex: _currentIndex,
-          onTap: (idx) {
-            if (idx == 0) {
-              final productProv = context.read<ProductProvider>();
-              productProv.clearSearchQuery();
-              // IndexedStack giu nguyen trang chu nen no khong tu dung lai.
-              // Quay ve tab nay thi lay du lieu moi, de san pham vua them hoac
-              // vua duyet ben web hien ra ngay.
-              productProv.refreshIfStale();
-            }
-            setState(() => _currentIndex = idx);
-          },
-          items: [
-            const BottomNavItem(
-              Icons.home_outlined,
-              label: 'Trang chủ',
+      child: Stack(
+        children: [
+          Scaffold(
+            extendBody: false,
+            body: IndexedStack(
+              index: _currentIndex,
+              children: _pages,
             ),
-            BottomNavItem(
-              Icons.favorite_border,
-              badge: wishlist.count,
-              label: 'Yêu thích',
+            bottomNavigationBar: AppBottomNav(
+              currentIndex: _currentIndex,
+              onTap: (idx) {
+                if (idx == 0) {
+                  final productProv = context.read<ProductProvider>();
+                  productProv.clearSearchQuery();
+                  // IndexedStack giu nguyen trang chu nen no khong tu dung lai.
+                  // Quay ve tab nay thi lay du lieu moi, de san pham vua them hoac
+                  // vua duyet ben web hien ra ngay.
+                  productProv.refreshIfStale();
+                }
+                setState(() => _currentIndex = idx);
+              },
+              items: [
+                const BottomNavItem(
+                  Icons.home_outlined,
+                  label: 'Trang chủ',
+                ),
+                BottomNavItem(
+                  Icons.favorite_border,
+                  badge: wishlist.count,
+                  label: 'Yêu thích',
+                ),
+                BottomNavItem(
+                  Icons.shopping_bag_outlined,
+                  badge: cart.totalItemCount,
+                  label: 'Giỏ hàng',
+                ),
+                const BottomNavItem(
+                  Icons.person_outline,
+                  label: 'Cá nhân',
+                ),
+              ],
             ),
-            BottomNavItem(
-              Icons.shopping_bag_outlined,
-              badge: cart.totalItemCount,
-              label: 'Giỏ hàng',
-            ),
-            const BottomNavItem(
-              Icons.person_outline,
-              label: 'Cá nhân',
-            ),
-          ],
-        ),
+          ),
+          // Bong bong tin nhan CSKH moi, noi tren moi tab khi shop vua nhan tin.
+          const ChatMessageBubbleOverlay(),
+        ],
       ),
     );
   }

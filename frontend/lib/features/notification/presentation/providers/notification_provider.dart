@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../data/default_notifications.dart';
 import '../../data/models/notification_model.dart';
 
 export '../../data/models/notification_model.dart';
 
 /// Khu vuc ghi log cua thong bao.
 const String _khuVuc = 'ThongBao';
+
+/// Nhip tu tai thong bao ngam de phat hien tin nhan CSKH moi va bat bong
+/// bong chat noi len, ke ca khi nguoi dung dang o man khac (khong mo trang
+/// Thong bao). Khong can websocket: chi la 1 lan goi GET nhe moi 6 giay, du
+/// nhanh de cam giac gan nhu tuc thi ma khong lam qua tai may chu.
+const Duration _nhipHoiThongBaoNgam = Duration(seconds: 6);
 
 /// Provider quản lý thông báo cho Menly (AP-TB1)
 /// Hỗ trợ lọc theo loại thông báo: Tất cả, Đơn hàng, Khuyến mãi, Hệ thống, Chưa đọc
@@ -26,12 +33,35 @@ class NotificationProvider extends ChangeNotifier {
   String _selectedFilter = filterAll;
   int _unreadCount = 0;
 
+  // Phat hien tin nhan CSKH moi de hien bong bong chat noi, khong lien quan
+  // den danh sach hien tren man Thong bao.
+  final Set<String> _idDaThay = {};
+  bool _daNapLanDau = false;
+  NotificationModel? _bongBongChoHien;
+  Timer? _hoiNgamTimer;
+
   NotificationProvider({bool autoLoad = true}) {
-    // Khởi tạo trước với dữ liệu mẫu phong phú để giao diện luôn đầy đủ
-    _notifications = getInitialSampleNotifications();
     if (autoLoad) {
       loadNotifications();
+      _hoiNgamTimer = Timer.periodic(
+        _nhipHoiThongBaoNgam,
+        (_) => loadNotifications(),
+      );
     }
+  }
+
+  @override
+  void dispose() {
+    _hoiNgamTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Tin nhan CSKH moi nhat dang cho hien bong bong (null neu khong co).
+  NotificationModel? get bongBongChoHien => _bongBongChoHien;
+
+  /// Goi sau khi da hien (hoac bo qua) bong bong, de khong hien lai lan nua.
+  void daXuLyBongBong() {
+    _bongBongChoHien = null;
   }
 
   List<NotificationModel> get notifications => _notifications;
@@ -110,35 +140,54 @@ class NotificationProvider extends ChangeNotifier {
       final res = await _api.dio.get('/notifications');
       if (res.statusCode == 200 && res.data['data'] != null) {
         final list = res.data['data'] as List;
-        final serverItems = list
+        // Server la nguon du lieu duy nhat: thay the hoan toan, khong gop voi
+        // danh sach cu (tranh tro vinh vien thong bao da xoa/cua tai khoan khac).
+        _notifications = list
             .map((item) =>
                 NotificationModel.fromJson(Map<String, dynamic>.from(item)))
             .toList();
-        if (serverItems.isNotEmpty) {
-          // Kết hợp thông báo server với các thông báo hệ thống mặc định nếu chưa trùng
-          final serverIds = serverItems.map((e) => e.id).toSet();
-          final retained =
-              _notifications.where((n) => !serverIds.contains(n.id)).toList();
-          _notifications = [...serverItems, ...retained];
-        }
         final apiUnread = res.data['unread_count'];
         _unreadCount = apiUnread is num
             ? apiUnread.toInt()
             : _notifications.where((n) => !n.isRead).length;
+        _phatHienTinNhanMoi();
       }
     } catch (e) {
-      // Dùng dữ liệu hiện tại nếu offline hoặc chưa đăng nhập
+      // Offline hoac chua dang nhap: giu nguyen danh sach dang co, khong
+      // thay bang du lieu gia - thieu du lieu thi phai bao la thieu.
       AppLogger.canhBao(
         'Không tải được thông báo, giữ dữ liệu đang có',
         khuVuc: _khuVuc,
         loi: e,
       );
-      if (_notifications.isEmpty) {
-        _notifications = getInitialSampleNotifications();
-      }
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// So danh sach vua tai voi lan truoc de tim tin nhan CSKH (type 'system'
+  /// co conversation_id) that su moi, roi dua len thanh bong bong noi.
+  ///
+  /// Lan nap dau tien (mo app / dang nhap) chi danh dau "da thay" ma khong
+  /// bat bong bong, tranh hien lai y het lich su cu moi lan mo app.
+  void _phatHienTinNhanMoi() {
+    if (!_daNapLanDau) {
+      _idDaThay.addAll(_notifications.map((n) => n.id));
+      _daNapLanDau = true;
+      return;
+    }
+
+    // Danh sach tu server xep moi nhat truoc - lay tin nhan moi dau tien
+    // gap duoc lam bong bong (du co nhieu tin den cung luc giua 2 lan hoi).
+    for (final n in _notifications) {
+      if (_idDaThay.contains(n.id)) continue;
+      _idDaThay.add(n.id);
+      if (_bongBongChoHien == null &&
+          n.type == 'system' &&
+          n.data?['conversation_id'] != null) {
+        _bongBongChoHien = n;
+      }
     }
   }
 
@@ -165,9 +214,10 @@ class NotificationProvider extends ChangeNotifier {
 
     // Đồng bộ lên backend nếu đã đăng nhập
     try {
-      final backendType = (type == 'order' || type == 'promo' || type == 'system')
-          ? type
-          : 'system';
+      final backendType =
+          (type == 'order' || type == 'promo' || type == 'system')
+              ? type
+              : 'system';
       await _api.dio.post('/notifications', data: {
         'title': title,
         'body': body,
@@ -253,5 +303,4 @@ class NotificationProvider extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
   }
-
 }

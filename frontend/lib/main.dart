@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'core/theme/app_scroll_behavior.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/utils/app_logger.dart';
 import 'features/address/presentation/providers/address_provider.dart';
@@ -70,6 +71,7 @@ class MenlyApp extends StatelessWidget {
           return MaterialApp(
             title: 'Menly',
             debugShowCheckedModeBanner: false,
+            scrollBehavior: AppScrollBehavior(),
             theme: themeCtrl.lightTheme,
             darkTheme: themeCtrl.darkTheme,
             themeMode: themeCtrl.mode,
@@ -80,4 +82,3 @@ class MenlyApp extends StatelessWidget {
     );
   }
 }
-

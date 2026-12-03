@@ -17,6 +17,11 @@ class SupportChatPage extends StatefulWidget {
 
   bool get isStaffConversation => conversation != null;
 
+  /// Dang co 1 trang chat nao mo tren man khong - de bong bong tin nhan noi
+  /// (ChatMessageBubbleOverlay) biet ma khong hien chong len chinh trang
+  /// nguoi dung dang xem (tranh bam vao mo chong them 1 trang chat nua).
+  static bool dangMo = false;
+
   @override
   State<SupportChatPage> createState() => _SupportChatPageState();
 }
@@ -46,6 +51,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
   @override
   void initState() {
     super.initState();
+    SupportChatPage.dangMo = true;
     _conversation = widget.conversation;
     _loadChat();
     _messageController.addListener(_khiGoPhim);
@@ -74,6 +80,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
 
   @override
   void dispose() {
+    SupportChatPage.dangMo = false;
     _refreshTimer?.cancel();
     _messageController.removeListener(_khiGoPhim);
     _messageController.dispose();
@@ -232,9 +239,8 @@ class _SupportChatPageState extends State<SupportChatPage> {
     if (content.isEmpty || conversation == null || _isSending) return;
 
     final authUser = context.read<AuthProvider>().user;
-    final role = widget.isStaffConversation
-        ? (authUser?.role ?? 'staff')
-        : 'customer';
+    final role =
+        widget.isStaffConversation ? (authUser?.role ?? 'staff') : 'customer';
 
     final tempMessage = SupportChatMessage(
       id: 'local_${DateTime.now().millisecondsSinceEpoch}',
@@ -605,7 +611,6 @@ class _ChatBubble extends StatelessWidget {
   }
 }
 
-
 /// Dong nho bao doi phuong dang go phim, ve nhu mot bong chat nhat mau.
 class _DongDangSoan extends StatelessWidget {
   final String nhan;
@@ -655,7 +660,6 @@ class _DongDangSoan extends StatelessWidget {
   }
 }
 
-
 /// Nut nam tren cung doan chat de keo ve them mot doan tin cu hon.
 class _NutTinCu extends StatelessWidget {
   final bool dangTai;
@@ -680,7 +684,8 @@ class _NutTinCu extends StatelessWidget {
                     color: c.textMuted,
                   ),
                 )
-              : Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: c.textSecondary),
+              : Icon(Icons.keyboard_arrow_up_rounded,
+                  size: 18, color: c.textSecondary),
           label: Text(
             dangTai ? 'Đang tải...' : 'Xem tin cũ hơn',
             style: TextStyle(color: c.textSecondary, fontSize: 12),
