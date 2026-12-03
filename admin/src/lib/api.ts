@@ -612,6 +612,7 @@ export interface SupportMessage {
   senderId: string;
   senderRole: string;
   content: string;
+  imageUrl: string | null;
   createdAt: string;
   /** Doi phuong da doc chua. Chi co y nghia voi tin do minh gui. */
   isRead: boolean;
@@ -669,6 +670,7 @@ function normalizeSupportMessage(row: any): SupportMessage {
     senderId: String(row?.sender_id ?? ''),
     senderRole: String(row?.sender_role ?? ''),
     content: String(row?.content ?? ''),
+    imageUrl: row?.image_url ? String(row.image_url) : null,
     createdAt: String(row?.created_at ?? ''),
     isRead: row?.is_read === true,
   };
@@ -771,10 +773,20 @@ export async function pingSupportTyping(conversationId: string): Promise<void> {
 export async function sendSupportMessage(
   conversationId: string,
   content: string,
+  image?: File,
 ): Promise<SupportMessage> {
+  let body: BodyInit;
+  if (image) {
+    const form = new FormData();
+    form.set('content', content);
+    form.set('image', image);
+    body = form;
+  } else {
+    body = JSON.stringify({ content });
+  }
   const res = await apiFetch<any>(`/api/v1/support-chat/${conversationId}/messages`, {
     method: 'POST',
-    body: JSON.stringify({ content }),
+    body,
   });
   return normalizeSupportMessage(res?.data ?? res);
 }

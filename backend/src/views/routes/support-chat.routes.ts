@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireStaffOrAdmin } from '../../middlewares/auth.js';
+import { uploadAvatarMiddleware } from '../../middlewares/upload.js';
 import {
   SupportChatError,
   SupportChatModel,
@@ -159,36 +160,49 @@ router.get('/:id/messages', requireAuth, async (req, res, next) => {
   }
 });
 
-router.post('/:id/messages', requireAuth, async (req, res, next) => {
-  const conversationId = parseConversationId(req.params.id);
-  if (!conversationId) return res.status(400).json({ error: 'Mã hội thoại không hợp lệ' });
+router.post(
+  '/:id/messages',
+  requireAuth,
+  uploadAvatarMiddleware('image'),
+  async (req, res, next) => {
+    const conversationId = parseConversationId(req.params.id);
+    if (!conversationId) return res.status(400).json({ error: 'Mã hội thoại không hợp lệ' });
 
-  const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
-  if (!content || content.length > 2000) {
-    return res.status(400).json({ error: 'Tin nhắn phải có từ 1 đến 2000 ký tự' });
-  }
-
-  try {
-    const conversation = await model.assertCanAccess(conversationId, req.user!.id, req.user!.role);
-    if (conversation.status !== 'open') {
-      return res.status(409).json({ error: 'Hội thoại đã đóng, không thể gửi tin nhắn' });
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+    const imageFile = req.file;
+    // Tin phai co chu HOAC co anh - khong duoc rong ca hai. Co anh thi cho
+    // phep khong chu (giong da so app chat).
+    if (!imageFile && (!content || content.length > 2000)) {
+      return res.status(400).json({ error: 'Tin nhắn phải có từ 1 đến 2000 ký tự' });
+    }
+    if (content.length > 2000) {
+      return res.status(400).json({ error: 'Tin nhắn tối đa 2000 ký tự' });
     }
 
-    const role: SupportRole = isStaffRole(req.user!.role) ? req.user!.role : 'customer';
-    const data = await model.sendMessage(conversationId, req.user!.id, role, content);
-    // Gui xong thi khong con dang go nua, xoa ngay de doi phuong khong thay
-    // dong "dang soan" treo lai sau khi tin da hien.
-    xoaDangSoan(conversationId, benGuiCua(req.user!.role));
-    // Shop nhan tin cho khach thi bao qua bang notifications de khach thay
-    // chuong thong bao tang len, khong phai tu mo trang chat moi biet.
-    if (isStaffRole(req.user!.role)) {
-      void model.notifyCustomerNewMessage(conversation.user_id, conversationId, content);
+    try {
+      const conversation = await model.assertCanAccess(conversationId, req.user!.id, req.user!.role);
+      if (conversation.status !== 'open') {
+        return res.status(409).json({ error: 'Hội thoại đã đóng, không thể gửi tin nhắn' });
+      }
+
+      const imageUrl = imageFile ? await model.uploadChatImage(req.user!.id, imageFile) : null;
+      const role: SupportRole = isStaffRole(req.user!.role) ? req.user!.role : 'customer';
+      const data = await model.sendMessage(conversationId, req.user!.id, role, content, imageUrl);
+      // Gui xong thi khong con dang go nua, xoa ngay de doi phuong khong thay
+      // dong "dang soan" treo lai sau khi tin da hien.
+      xoaDangSoan(conversationId, benGuiCua(req.user!.role));
+      // Shop nhan tin cho khach thi bao qua bang notifications de khach thay
+      // chuong thong bao tang len, khong phai tu mo trang chat moi biet.
+      if (isStaffRole(req.user!.role)) {
+        const preview = content || '[Hình ảnh]';
+        void model.notifyCustomerNewMessage(conversation.user_id, conversationId, preview);
+      }
+      return res.status(201).json({ data });
+    } catch (error) {
+      return handleChatError(error, res, next);
     }
-    return res.status(201).json({ data });
-  } catch (error) {
-    return handleChatError(error, res, next);
-  }
-});
+  },
+);
 
 /**
  * Ket thuc mot hoi thoai. Chi nhan vien va quan tri duoc lam.

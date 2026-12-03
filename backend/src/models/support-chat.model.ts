@@ -24,6 +24,7 @@ export interface SupportMessage {
   sender_id: string;
   sender_role: SupportRole;
   content: string;
+  image_url: string | null;
   is_read: boolean;
   created_at: string;
 }
@@ -38,8 +39,55 @@ export class SupportChatError extends Error {
   }
 }
 
+// Noi luu anh dinh kem tin nhan CSKH, tach rieng khoi review-images de de
+// quan ly quyen/doi ten rieng.
+const CHAT_IMAGE_BUCKET = 'chat-images';
+
 export class SupportChatModel {
   protected db = supabase;
+  private bucketEnsured = false;
+
+  private async ensureBucketExists() {
+    if (this.bucketEnsured) return;
+    try {
+      const { data: buckets } = await this.db.storage.listBuckets();
+      const exists = buckets?.some((b) => b.name === CHAT_IMAGE_BUCKET);
+      if (!exists) {
+        await this.db.storage.createBucket(CHAT_IMAGE_BUCKET, {
+          public: true,
+          fileSizeLimit: 5 * 1024 * 1024,
+          allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        });
+      }
+      this.bucketEnsured = true;
+    } catch {
+      this.bucketEnsured = true;
+    }
+  }
+
+  /** Tai 1 anh dinh kem tin nhan len Supabase Storage, tra ve URL cong khai. */
+  async uploadChatImage(senderId: string, file: Express.Multer.File): Promise<string> {
+    await this.ensureBucketExists();
+
+    const extMatch = file.originalname.match(/\.([a-zA-Z0-9]+)$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : file.mimetype.split('/')[1] || 'jpg';
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const filePath = `${senderId}/${fileName}`;
+
+    const { error } = await this.db.storage
+      .from(CHAT_IMAGE_BUCKET)
+      .upload(filePath, file.buffer, {
+        contentType: file.mimetype,
+        upsert: false,
+      });
+
+    if (error) {
+      throw new Error(`Lỗi tải ảnh lên lưu trữ: ${error.message}`);
+    }
+
+    const { data } = this.db.storage.from(CHAT_IMAGE_BUCKET).getPublicUrl(filePath);
+    return data.publicUrl;
+  }
 
   async getOrCreateOpenConversation(userId: string): Promise<SupportConversation> {
     const { data: existing, error: findError } = await this.db
@@ -261,6 +309,7 @@ export class SupportChatModel {
     senderId: string,
     senderRole: SupportRole,
     content: string,
+    imageUrl: string | null = null,
   ): Promise<SupportMessage> {
     const { data, error } = await this.db
       .from('support_messages')
@@ -269,6 +318,7 @@ export class SupportChatModel {
         sender_id: senderId,
         sender_role: senderRole,
         content,
+        image_url: imageUrl,
       })
       .select('*')
       .single();

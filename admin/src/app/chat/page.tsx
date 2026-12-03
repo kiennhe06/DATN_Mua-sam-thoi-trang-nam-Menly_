@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { Header } from '../../components/Header';
 import {
   AlertCircle,
   CheckCheck,
   ChevronUp,
   Clock,
+  Image as ImageIcon,
   MessageSquarePlus,
   MessagesSquare,
   Search,
@@ -116,6 +118,8 @@ export default function ChatPage() {
   const [dangChon, setDangChon] = useState<string | null>(null);
   const [tinNhan, setTinNhan] = useState<SupportMessage[]>([]);
   const [noiDung, setNoiDung] = useState('');
+  const [anhDinhKem, setAnhDinhKem] = useState<File | null>(null);
+  const anhInputRef = useRef<HTMLInputElement | null>(null);
   const [tuKhoa, setTuKhoa] = useState('');
   const [dangTaiDanhSach, setDangTaiDanhSach] = useState(true);
   const [dangTaiTinNhan, setDangTaiTinNhan] = useState(false);
@@ -277,8 +281,9 @@ export default function ChatPage() {
   async function gui(su: React.FormEvent) {
     su.preventDefault();
     const chuoi = noiDung.trim();
+    const anh = anhDinhKem;
     const hoiThoaiId = dangChon;
-    if (!chuoi || !hoiThoaiId || dangGui) return;
+    if ((!chuoi && !anh) || !hoiThoaiId || dangGui) return;
 
     const maTam = `${TIEN_TO_TIN_TAM}${Date.now()}`;
     const tinTam: SupportMessage = {
@@ -286,7 +291,8 @@ export default function ChatPage() {
       conversationId: hoiThoaiId,
       senderId: idCuaToi ?? '',
       senderRole: docNguoiDangNhap()?.role ?? 'staff',
-      content: chuoi,
+      content: chuoi || (anh ? '[Đang gửi ảnh...]' : ''),
+      imageUrl: null,
       createdAt: new Date().toISOString(),
       isRead: false,
     };
@@ -295,10 +301,12 @@ export default function ChatPage() {
     dangXemTinMoi.current = true;
     setTinNhan((truoc) => gopTin(truoc, [tinTam]));
     setNoiDung('');
+    setAnhDinhKem(null);
+    if (anhInputRef.current) anhInputRef.current.value = '';
     lanBaoSoan.current = 0;
 
     try {
-      const moi = await sendSupportMessage(hoiThoaiId, chuoi);
+      const moi = await sendSupportMessage(hoiThoaiId, chuoi, anh ?? undefined);
       setTinNhan((truoc) => gopTin(truoc.filter((tin) => tin.id !== maTam), [moi]));
       void taiDanhSach(true);
     } catch (error) {
@@ -308,6 +316,12 @@ export default function ChatPage() {
     } finally {
       setDangGui(false);
     }
+  }
+
+  /** Nguoi dung chon anh tu input file an - gui ngay kem noi dung dang go. */
+  function chonAnh(su: React.ChangeEvent<HTMLInputElement>) {
+    const file = su.target.files?.[0];
+    if (file) setAnhDinhKem(file);
   }
 
   /** Ket thuc hoi thoai dang mo, hoi lai mot cau truoc khi lam. */
@@ -593,7 +607,19 @@ export default function ChatPage() {
                                 : 'border-line bg-panel text-ink'
                           }`}
                         >
-                          <p className="whitespace-pre-wrap break-words">{item.content}</p>
+                          {item.imageUrl && (
+                            <Image
+                              src={item.imageUrl}
+                              alt="Ảnh đính kèm"
+                              width={200}
+                              height={200}
+                              unoptimized
+                              className="mb-1 max-h-52 w-auto rounded-lg object-cover"
+                            />
+                          )}
+                          {item.content && (
+                            <p className="whitespace-pre-wrap break-words">{item.content}</p>
+                          )}
                           <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-ink-muted">
                             {!cuaToi && benShop ? 'NV khác · ' : ''}
                             {dangCho ? (
@@ -629,7 +655,39 @@ export default function ChatPage() {
               )}
             </div>
 
+            {anhDinhKem && (
+              <div className="flex items-center gap-2 border-t border-line bg-tint px-4 py-2 text-xs text-ink-mid">
+                <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+                <span className="flex-1 truncate">{anhDinhKem.name}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnhDinhKem(null);
+                    if (anhInputRef.current) anhInputRef.current.value = '';
+                  }}
+                  className="cursor-pointer rounded-lg p-1 hover:bg-panel"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
             <form onSubmit={gui} className="flex items-center gap-2 border-t border-line px-4 py-2.5">
+              <input
+                ref={anhInputRef}
+                type="file"
+                accept="image/*"
+                onChange={chonAnh}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={!dangChon || dangGui}
+                onClick={() => anhInputRef.current?.click()}
+                title="Gửi ảnh"
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel p-2 text-ink-mid transition-colors hover:bg-tint disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <ImageIcon className="h-4 w-4" />
+              </button>
               <input
                 type="text"
                 value={noiDung}
@@ -641,7 +699,7 @@ export default function ChatPage() {
               />
               <button
                 type="submit"
-                disabled={!dangChon || dangGui || !noiDung.trim()}
+                disabled={!dangChon || dangGui || (!noiDung.trim() && !anhDinhKem)}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-camel px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-camel-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />

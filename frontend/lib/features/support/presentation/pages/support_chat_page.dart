@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -30,6 +31,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
   final _service = SupportChatService();
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
+  final _picker = ImagePicker();
   final List<SupportChatMessage> _messages = [];
   SupportConversation? _conversation;
   Timer? _refreshTimer;
@@ -233,10 +235,35 @@ class _SupportChatPageState extends State<SupportChatPage> {
     }
   }
 
-  Future<void> _sendMessage() async {
+  /// Mo thu vien anh, chon 1 anh roi gui ngay kem noi dung dang go do (neu co).
+  Future<void> _chonVaGuiAnh() async {
+    if (_isSending) return;
+    try {
+      final anh = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 75,
+      );
+      if (anh == null || !mounted) return;
+      await _sendMessage(image: anh);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Không chọn được ảnh. Vui lòng thử lại.'),
+          backgroundColor: AppColors.of(context).danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _sendMessage({XFile? image}) async {
     final content = _messageController.text.trim();
     final conversation = _conversation;
-    if (content.isEmpty || conversation == null || _isSending) return;
+    if ((content.isEmpty && image == null) ||
+        conversation == null ||
+        _isSending) {
+      return;
+    }
 
     final authUser = context.read<AuthProvider>().user;
     final role =
@@ -247,7 +274,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
       conversationId: conversation.id,
       senderId: authUser?.id ?? '',
       senderRole: role,
-      content: content,
+      content: content.isEmpty && image != null ? '[Đang gửi ảnh...]' : content,
       createdAt: DateTime.now(),
     );
 
@@ -258,7 +285,8 @@ class _SupportChatPageState extends State<SupportChatPage> {
     _messageController.clear();
 
     try {
-      final daGui = await _service.sendMessage(conversation.id, content);
+      final daGui =
+          await _service.sendMessage(conversation.id, content, image: image);
       // Gui xong coi nhu bat dau mot luot go moi: go tiep la bao ngay, khong
       // phai cho het 3 giay gian cach cua luot truoc.
       _lanBaoDangSoan = null;
@@ -457,6 +485,14 @@ class _SupportChatPageState extends State<SupportChatPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  IconButton(
+                    tooltip: 'Gửi ảnh',
+                    onPressed: _isSending ? null : _chonVaGuiAnh,
+                    icon: Icon(
+                      Icons.image_outlined,
+                      color: c.textMuted,
+                    ),
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _messageController,
@@ -464,6 +500,10 @@ class _SupportChatPageState extends State<SupportChatPage> {
                       maxLines: 4,
                       maxLength: 2000,
                       textCapitalization: TextCapitalization.sentences,
+                      // O nhap nhieu dong (maxLines > 1) mac dinh phim Enter
+                      // chi xuong dong - ep thanh "Send" de go tren ban phim
+                      // that (qua ADB/may that) bam Enter la gui luon.
+                      textInputAction: TextInputAction.send,
                       decoration: InputDecoration(
                         hintText: widget.isStaffConversation
                             ? 'Nhập phản hồi cho khách...'
@@ -564,14 +604,51 @@ class _ChatBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              message.content,
-              style: TextStyle(
-                color: isMine ? c.onPrimary : c.textPrimary,
-                fontSize: 14,
-                height: 1.35,
+            if (message.imageUrl != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                child: Image.network(
+                  message.imageUrl!,
+                  width: 200,
+                  height: 200,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return SizedBox(
+                      width: 200,
+                      height: 200,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: isMine ? c.onPrimary : c.primary,
+                        ),
+                      ),
+                    );
+                  },
+                  errorBuilder: (context, error, stack) => SizedBox(
+                    width: 200,
+                    height: 200,
+                    child: Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: isMine ? c.onPrimary : c.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
+              if (message.content.isNotEmpty)
+                const SizedBox(height: AppSpacing.xs),
+            ],
+            if (message.content.isNotEmpty)
+              Text(
+                message.content,
+                style: TextStyle(
+                  color: isMine ? c.onPrimary : c.textPrimary,
+                  fontSize: 14,
+                  height: 1.35,
+                ),
+              ),
             const SizedBox(height: AppSpacing.xs),
             Row(
               mainAxisSize: MainAxisSize.min,

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
 
 class SupportConversation {
@@ -47,6 +48,7 @@ class SupportChatMessage {
   final String senderId;
   final String senderRole;
   final String content;
+  final String? imageUrl;
   final DateTime createdAt;
 
   /// Doi phuong da doc tin nay chua. Chi co y nghia voi tin do minh gui.
@@ -58,6 +60,7 @@ class SupportChatMessage {
     required this.senderId,
     required this.senderRole,
     required this.content,
+    this.imageUrl,
     required this.createdAt,
     this.isRead = false,
   });
@@ -69,6 +72,7 @@ class SupportChatMessage {
       senderId: json['sender_id']?.toString() ?? '',
       senderRole: json['sender_role']?.toString() ?? 'customer',
       content: json['content']?.toString() ?? '',
+      imageUrl: json['image_url']?.toString(),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
       isRead: json['is_read'] == true,
@@ -113,7 +117,10 @@ class SupportChatService {
     final than = response.data;
     final typing = than is Map ? than['typing'] : null;
     if (typing is! Map) return (khach: false, nhanVien: false);
-    return (khach: typing['customer'] == true, nhanVien: typing['staff'] == true);
+    return (
+      khach: typing['customer'] == true,
+      nhanVien: typing['staff'] == true
+    );
   }
 
   String _message(Object error) {
@@ -239,13 +246,28 @@ class SupportChatService {
   /// tam se nam lai mai va moi tin gui di hien thanh hai bong chat.
   Future<SupportChatMessage> sendMessage(
     String conversationId,
-    String content,
-  ) async {
+    String content, {
+    XFile? image,
+  }) async {
     try {
-      final res = await _dio.post(
-        '/support-chat/$conversationId/messages',
-        data: {'content': content},
-      );
+      Response<dynamic> res;
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+        final form = FormData.fromMap({
+          'content': content,
+          'image': MultipartFile.fromBytes(bytes, filename: image.name),
+        });
+        res = await _dio.post(
+          '/support-chat/$conversationId/messages',
+          data: form,
+          options: Options(contentType: 'multipart/form-data'),
+        );
+      } else {
+        res = await _dio.post(
+          '/support-chat/$conversationId/messages',
+          data: {'content': content},
+        );
+      }
       return SupportChatMessage.fromJson(_map(_data(res)));
     } catch (error) {
       throw Exception(_message(error));
