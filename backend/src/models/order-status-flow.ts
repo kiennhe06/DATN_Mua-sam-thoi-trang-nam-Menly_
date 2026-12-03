@@ -59,9 +59,9 @@ export function tenTrangThai(trangThai: string): string {
 /**
  * Tu trang thai hien tai co chuyen sang trang thai moi duoc khong.
  *
- * Cho phep nhay coc ve phia truoc (vi du 'paid' thang sang 'completed'), vi
- * don that trong he thong von co truong hop khong di qua du cac buoc. Chi cam
- * di lui va cam roi khoi trang thai da chot.
+ * Chi cho di dung 1 buoc lien ke tiep theo trong THU_TU_TIEN - khong duoc
+ * nhay coc bo qua buoc trung gian. Cam di lui va cam roi khoi trang thai da
+ * chot. Rieng huy/qua han la 2 nhanh re, khong tinh la "buoc tiep theo".
  */
 export function duocChuyenTrangThai(tu: string, den: string): boolean {
   if (tu === den) return true;
@@ -76,7 +76,7 @@ export function duocChuyenTrangThai(tu: string, den: string): boolean {
   // Trang thai la ngoai danh sach thi khong doan bua, cu tu choi.
   if (viTriTu < 0 || viTriDen < 0) return false;
 
-  return viTriDen > viTriTu;
+  return viTriDen === viTriTu + 1;
 }
 
 /**

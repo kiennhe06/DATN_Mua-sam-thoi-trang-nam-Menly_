@@ -48,18 +48,21 @@ export function laTrangThaiKetThuc(trangThai: OrderStatus): boolean {
 /**
  * Các trạng thái còn chuyển tới được từ trạng thái hiện tại.
  *
- * Cho phép nhảy cóc về phía trước vì đơn thật không phải lúc nào cũng đi đủ
- * các bước; chỉ cấm đi lùi và cấm rời khỏi trạng thái đã chốt.
+ * Chỉ cho đi đúng 1 bước liền kề tiếp theo trong THU_TU_TIEN - không được
+ * nhảy cóc bỏ qua bước trung gian. Hủy/quá hạn là 2 nhánh rẽ riêng, không
+ * tính là "bước tiếp theo".
  */
 export function cacTrangThaiTiepTheo(tu: OrderStatus): OrderStatus[] {
   if (laTrangThaiKetThuc(tu)) return [];
 
   const viTriTu = THU_TU_TIEN.indexOf(tu);
-  const diTiep = viTriTu < 0 ? [] : THU_TU_TIEN.slice(viTriTu + 1);
+  const buocKeTiep = viTriTu < 0 || viTriTu + 1 >= THU_TU_TIEN.length
+    ? []
+    : [THU_TU_TIEN[viTriTu + 1]];
 
   const ketThucDuoc: OrderStatus[] = [];
   if (DUOC_HUY_TU.includes(tu)) ketThucDuoc.push('cancelled');
   if (DUOC_HET_HAN_TU.includes(tu)) ketThucDuoc.push('expired');
 
-  return [...diTiep, ...ketThucDuoc];
+  return [...buocKeTiep, ...ketThucDuoc];
 }

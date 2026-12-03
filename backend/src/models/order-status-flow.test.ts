@@ -11,16 +11,17 @@ import {
 test('đơn đi tiếp theo đúng thứ tự thì được', () => {
   assert.ok(duocChuyenTrangThai('pending_payment', 'paid'));
   assert.ok(duocChuyenTrangThai('paid', 'processing'));
-  assert.ok(duocChuyenTrangThai('processing', 'shipping'));
+  assert.ok(duocChuyenTrangThai('processing', 'confirmed'));
+  assert.ok(duocChuyenTrangThai('confirmed', 'shipping'));
   assert.ok(duocChuyenTrangThai('shipping', 'delivered'));
   assert.ok(duocChuyenTrangThai('delivered', 'completed'));
 });
 
-test('nhảy cóc về phía trước vẫn được', () => {
-  // Don that trong he thong co cai nhay thang tu 'shipping' sang 'completed',
-  // chan lai se lam nhan vien khong chot duoc don.
-  assert.ok(duocChuyenTrangThai('shipping', 'completed'));
-  assert.ok(duocChuyenTrangThai('paid', 'delivered'));
+test('không cho nhảy cóc bỏ qua bước trung gian', () => {
+  // Chi duoc di dung 1 buoc lien ke, khong duoc nhay thang qua nhieu buoc.
+  assert.equal(duocChuyenTrangThai('shipping', 'completed'), false);
+  assert.equal(duocChuyenTrangThai('paid', 'delivered'), false);
+  assert.equal(duocChuyenTrangThai('paid', 'completed'), false);
 });
 
 test('không lùi đơn về trạng thái cũ', () => {
@@ -89,20 +90,16 @@ test('báo lỗi kèm lý do đọc được cho người dùng', () => {
 });
 
 test('bước đi hợp lệ thì không ném lỗi', () => {
-  assert.doesNotThrow(() => kiemTraChuyenTrangThai('processing', 'shipping'));
+  assert.doesNotThrow(() => kiemTraChuyenTrangThai('processing', 'confirmed'));
 });
 
 test('danh sách bước tiếp theo khớp với luật', () => {
   assert.deepEqual(cacTrangThaiTiepTheo('cancelled'), []);
   assert.deepEqual(cacTrangThaiTiepTheo('completed'), []);
   assert.deepEqual(cacTrangThaiTiepTheo('delivered'), ['completed']);
-  assert.deepEqual(cacTrangThaiTiepTheo('shipping'), ['delivered', 'completed']);
+  assert.deepEqual(cacTrangThaiTiepTheo('shipping'), ['delivered']);
   assert.deepEqual(cacTrangThaiTiepTheo('pending_payment'), [
     'paid',
-    'processing',
-    'shipping',
-    'delivered',
-    'completed',
     'cancelled',
     'expired',
   ]);
