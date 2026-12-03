@@ -12,9 +12,9 @@ const String _khuVuc = 'ThongBao';
 
 /// Nhip tu tai thong bao ngam de phat hien tin nhan CSKH moi va bat bong
 /// bong chat noi len, ke ca khi nguoi dung dang o man khac (khong mo trang
-/// Thong bao). Khong can websocket: chi la 1 lan goi GET nhe moi 6 giay, du
-/// nhanh de cam giac gan nhu tuc thi ma khong lam qua tai may chu.
-const Duration _nhipHoiThongBaoNgam = Duration(seconds: 6);
+/// Thong bao). Khong can websocket: chi la 1 lan goi GET nhe moi 2 giay -
+/// do la toc do toi da hop ly cho kieu polling, cam giac gan nhu tuc thi.
+const Duration _nhipHoiThongBaoNgam = Duration(seconds: 2);
 
 /// Provider quản lý thông báo cho Menly (AP-TB1)
 /// Hỗ trợ lọc theo loại thông báo: Tất cả, Đơn hàng, Khuyến mãi, Hệ thống, Chưa đọc
